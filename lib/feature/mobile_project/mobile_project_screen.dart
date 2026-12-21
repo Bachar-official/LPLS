@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_midi_command/flutter_midi_command.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:lpls/domain/di/mobile_di.dart';
 import 'package:lpls/feature/mobile_project/mobile_project_holder.dart';
 import 'package:lpls/feature/mobile_project/mobile_project_state.dart';

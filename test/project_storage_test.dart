@@ -9,7 +9,7 @@ import 'package:lpls/domain/entiy/effect/effect_factory.dart';
 import 'package:lpls/domain/enum/color_mk2.dart';
 import 'package:lpls/domain/enum/pad.dart';
 import 'package:lpls/utils/file_utils.dart';
-import 'package:minisound/engine.dart';
+import 'package:minisound/player.dart';
 import 'package:path/path.dart' as p;
 
 import 'helpers/fake_minisound.dart';
@@ -18,7 +18,7 @@ void main() {
   useFakeMinisound();
 
   late Directory tmp;
-  late Engine engine;
+  late Player engine;
 
   final effectJson = EffectFactory.toJson(
     const Effect<ColorMk2>(frameTime: 500, frames: [], beats: 1),
@@ -43,7 +43,7 @@ void main() {
 
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('lpls_test_');
-    engine = Engine();
+    engine = Player();
   });
 
   tearDown(() => tmp.delete(recursive: true));

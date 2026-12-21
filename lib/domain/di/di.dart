@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart'; // <-- ИЗМЕНЕНО: был material.dart
+import 'package:lpls/constants/audio.dart';
 import 'package:lpls/domain/entiy/manager_deps.dart';
 import 'package:lpls/feature/effect_editor/effect_holder.dart';
 import 'package:lpls/feature/effect_editor/effect_manager.dart';
@@ -10,7 +11,7 @@ import 'package:lpls/feature/project/project_manager.dart';
 import 'package:logger/logger.dart';
 import 'package:lpls/feature/track_editor/track_holder.dart';
 import 'package:lpls/feature/track_editor/track_manager.dart';
-import 'package:minisound/engine_flutter.dart' as minisound;
+import 'package:minisound/player_flutter.dart' as minisound;
 
 class DI {
   late final ProjectHolder projectHolder;
@@ -29,10 +30,10 @@ class DI {
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   late final ManagerDeps deps;
 
-  late final minisound.Engine audioEngine;
+  late final minisound.Player audioEngine;
 
   DI() {
-    audioEngine = minisound.Engine();
+    audioEngine = minisound.Player();
     deps = (logger: logger, navigatorKey: navigatorKey);
 
     homeHolder = HomeHolder();
@@ -63,7 +64,7 @@ class DI {
   }
 
   Future<void> init() async {
-    await audioEngine.init();
+    await audioEngine.init(audioPeriodMs);
     await audioEngine.start();
     await projectManager.getDevices();
   }

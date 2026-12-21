@@ -6,6 +6,7 @@ import 'package:lpls/domain/enum/mode.dart';
 import 'package:lpls/feature/project/project_holder.dart';
 import 'package:lpls/feature/project/project_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:lpls/feature/project/components/pads/pad_grid.dart';
 import 'package:lpls/l10n/app_localizations.dart';
 import 'package:lpls/utils/fill_initial_banks.dart';

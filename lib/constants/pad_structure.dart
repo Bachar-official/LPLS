@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:lpls/domain/entiy/pad_bank.dart';
 import 'package:lpls/domain/enum/pad.dart';
-import 'package:minisound/engine.dart' as minisound;
+import 'package:minisound/player.dart' as minisound;
 import 'package:path/path.dart' as p;
 
 typedef PadStructure = Map<int, Map<Pad, PadBank>>;
@@ -27,7 +27,7 @@ abstract class PadStructureSerializer {
   /// "Save") or relative to the `.lpp` file (a project unpacked from `.lpls`).
   static Future<PadStructure> readFile(
     String lppPath,
-    minisound.Engine engine,
+    minisound.Player engine,
   ) async {
     final json = jsonDecode(await File(lppPath).readAsString());
     if (json is! Map<String, dynamic>) {
@@ -38,7 +38,7 @@ abstract class PadStructureSerializer {
 
   static Future<PadStructure> deserialize(
     Map<String, dynamic> map,
-    minisound.Engine engine, {
+    minisound.Player engine, {
     required String baseDir,
   }) async {
     File resolve(dynamic path) {

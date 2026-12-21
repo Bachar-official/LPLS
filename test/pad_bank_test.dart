@@ -5,7 +5,7 @@ import 'package:lpls/domain/entiy/effect/effect.dart';
 import 'package:lpls/domain/entiy/effect/effect_factory.dart';
 import 'package:lpls/domain/entiy/pad_bank.dart';
 import 'package:lpls/domain/enum/color_mk2.dart';
-import 'package:minisound/engine.dart';
+import 'package:minisound/player.dart';
 import 'package:path/path.dart' as p;
 
 import 'helpers/fake_minisound.dart';
@@ -32,7 +32,7 @@ void main() {
   tearDown(() => tmp.delete(recursive: true));
 
   test('trigger cycles through effects', () async {
-    var bank = await PadBank.initial(Engine()).copyWith(midiFiles: effects);
+    var bank = await PadBank.initial(Player()).copyWith(midiFiles: effects);
     final played = <int>[];
     for (var i = 0; i < 4; i++) {
       played.add(bank.currentEffect!.beats);
@@ -42,7 +42,7 @@ void main() {
   });
 
   test('effect index stays valid after files are removed', () async {
-    var bank = await PadBank.initial(Engine()).copyWith(midiFiles: effects);
+    var bank = await PadBank.initial(Player()).copyWith(midiFiles: effects);
     bank = await bank.trigger();
     bank = await bank.trigger(); // points to the 3rd effect
     bank = await bank.copyWith(midiFiles: effects.sublist(0, 1));
@@ -55,8 +55,16 @@ void main() {
   });
 
   test('volume is kept between copies', () async {
-    final bank = PadBank.initial(Engine())..allVolume = 0.8;
+    final bank = PadBank.initial(Player())..allVolume = 0.8;
     final copy = await bank.copyWith(midiFiles: effects);
     expect(copy.volume, 0.8);
+  });
+
+  test('reorder moves file to the final index', () async {
+    var bank = await PadBank.initial(Player()).copyWith(midiFiles: effects);
+    bank = await bank.reorderFiles(0, 2, isMidi: true);
+    expect(bank.effects.map((e) => e.beats), [2, 3, 1]);
+    bank = await bank.reorderFiles(2, 0, isMidi: true);
+    expect(bank.effects.map((e) => e.beats), [1, 2, 3]);
   });
 }
