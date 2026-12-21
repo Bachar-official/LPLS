@@ -24,7 +24,7 @@ class TrackManager {
   void setPad(Pad? pad) => holder.setPad(pad);
   void clear() => holder.clearState();
 
-  void reorderTracks(oldIndex, newIndex) async {
+  void reorderTracks(int oldIndex, int newIndex) async {
     debug(
       deps,
       'Try to reorder ${di.projectManager.state.mode} track from $oldIndex to $newIndex',

@@ -1,13 +1,13 @@
 import 'package:flutter_midi_command/flutter_midi_command.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:lpls/constants/pad_structure.dart';
 import 'package:lpls/domain/entiy/launchpad/launchpad_factory.dart';
 import 'package:lpls/domain/enum/pad.dart';
 import 'package:lpls/feature/mobile_project/mobile_project_state.dart';
-import 'package:minisound/engine.dart' as minisound;
+import 'package:minisound/player.dart' as minisound;
 
 class MobileProjectHolder extends StateNotifier<MobileProjectState> {
-  final minisound.Engine engine;
+  final minisound.Player engine;
   MobileProjectHolder({required this.engine})
     : super(MobileProjectState.initial(engine));
 
