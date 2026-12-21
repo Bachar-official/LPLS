@@ -18,6 +18,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
   flutter::DartProject project(L"data");
+  // Run Dart on its own thread instead of the window (platform) thread, which
+  // is the default since Flutter 3.50. When minisound starts miniaudio (WASAPI)
+  // on the window thread, drag and drop from Explorer stops reaching the app:
+  // the cursor shows "not allowed" and desktop_drop gets no events.
+  // Flutter plans to remove this policy; revisit when it does (for example by
+  // starting audio off the window thread).
+  project.set_ui_thread_policy(flutter::UIThreadPolicy::RunOnSeparateThread);
 
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();

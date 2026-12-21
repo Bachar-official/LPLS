@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:lpls/domain/entiy/effect/effect.dart';
 import 'package:lpls/domain/entiy/effect/effect_factory.dart';
 
-import 'package:minisound/engine_flutter.dart' as minisound;
+import 'package:minisound/player_flutter.dart' as minisound;
 
 class PadBank {
   int audioIndex;
@@ -12,7 +12,7 @@ class PadBank {
   List<File> audioFiles;
   late List<minisound.LoadedSound> audioPlayers;
   late List<Effect> effects;
-  late minisound.Engine audioEngine;
+  late minisound.Player audioEngine;
   double volume = 0.5;
 
   set allVolume(double value) {
@@ -33,7 +33,7 @@ class PadBank {
     this.volume = 0.5,
   });
 
-  PadBank.initial(minisound.Engine engine)
+  PadBank.initial(minisound.Player engine)
     : audioFiles = [],
       audioPlayers = [],
       audioIndex = 0,
@@ -67,40 +67,26 @@ class PadBank {
     return await copyWith(audioFiles: newAudio, audioIndex: 0);
   }
 
+  /// Moves a file from [oldIndex] so that it ends up at [newIndex]
+  /// (`ReorderableListView.onReorderItem` semantics).
   Future<PadBank> reorderFiles(
     int oldIndex,
     int newIndex, {
     required bool isMidi,
   }) async {
-    if (isMidi) {
-      if (oldIndex < 0 ||
-          oldIndex >= midiFiles.length ||
-          newIndex < 0 ||
-          newIndex > midiFiles.length) {
-        return this;
-      }
-
-      final newMidiFiles = List<File>.from(midiFiles);
-      final file = newMidiFiles.removeAt(oldIndex);
-      if (newIndex > oldIndex) newIndex--;
-      newMidiFiles.insert(newIndex, file);
-
-      return await copyWith(midiFiles: newMidiFiles);
-    } else {
-      if (oldIndex < 0 ||
-          oldIndex >= audioFiles.length ||
-          newIndex < 0 ||
-          newIndex > audioFiles.length) {
-        return this;
-      }
-
-      final newAudioFiles = List<File>.from(audioFiles);
-      final file = newAudioFiles.removeAt(oldIndex);
-      if (newIndex > oldIndex) newIndex--;
-      newAudioFiles.insert(newIndex, file);
-
-      return await copyWith(audioFiles: newAudioFiles);
+    final files = isMidi ? midiFiles : audioFiles;
+    if (oldIndex < 0 ||
+        oldIndex >= files.length ||
+        newIndex < 0 ||
+        newIndex >= files.length) {
+      return this;
     }
+
+    final reordered = List<File>.from(files);
+    reordered.insert(newIndex, reordered.removeAt(oldIndex));
+    return isMidi
+        ? copyWith(midiFiles: reordered)
+        : copyWith(audioFiles: reordered);
   }
 
   /// Plays the current sound and moves both sound and effect to the next one.
@@ -121,10 +107,13 @@ class PadBank {
     'audioFiles': audioFiles.map((file) => file.path).toList(),
   };
 
-  /// Releases loaded sounds. The bank must not be used afterwards.
+  /// Stops and releases loaded sounds. The bank must not be used afterwards.
+  ///
+  /// Sound memory itself is freed by minisound when a sound is garbage
+  /// collected.
   void dispose() {
     for (final sound in audioPlayers) {
-      sound.unload();
+      sound.stop();
     }
     audioPlayers = [];
   }
@@ -169,38 +158,27 @@ class PadBank {
     );
   }
 
-  /// Loads sounds for [files], reusing already loaded ones, and unloads
+  /// Loads sounds for [files], reusing already loaded ones, and stops
   /// sounds of files that are not in [files] anymore.
   Future<List<minisound.LoadedSound>> _loadSounds(List<File> files) async {
     final result = <minisound.LoadedSound>[];
-    final loaded = <minisound.LoadedSound>[];
-    try {
-      for (final file in files) {
-        final existingIndex = audioFiles.indexWhere(
-          (oldFile) => oldFile.path == file.path,
-        );
-        if (existingIndex != -1 && existingIndex < audioPlayers.length) {
-          result.add(audioPlayers[existingIndex]);
-        } else {
-          final sound = await audioEngine.loadSound(
-            await file.readAsBytes(),
-            doAddToFinalizer: false,
-          );
-          sound.volume = volume;
-          loaded.add(sound);
-          result.add(sound);
-        }
+    for (final file in files) {
+      final existingIndex = audioFiles.indexWhere(
+        (oldFile) => oldFile.path == file.path,
+      );
+      if (existingIndex != -1 && existingIndex < audioPlayers.length) {
+        result.add(audioPlayers[existingIndex]);
+      } else {
+        final sound = await audioEngine.loadSound(await file.readAsBytes());
+        sound.volume = volume;
+        result.add(sound);
       }
-    } catch (_) {
-      for (final sound in loaded) {
-        sound.unload();
-      }
-      rethrow;
     }
 
+    // Removed sounds are freed by minisound once garbage collected.
     final kept = result.toSet();
     for (final sound in audioPlayers) {
-      if (!kept.contains(sound)) sound.unload();
+      if (!kept.contains(sound)) sound.stop();
     }
     return result;
   }

@@ -6,10 +6,11 @@ void useFakeMinisound() => MinisoundPlatform.instance = _FakeMinisound();
 
 class _FakeMinisound extends MinisoundPlatform {
   @override
-  PlatformEngine createEngine() => _FakeEngine();
+  PlatformEngine Function() get createEngine => _FakeEngine.new;
 
   @override
-  PlatformRecorder createRecorder() => throw UnimplementedError();
+  PlatformRecorder Function(int maxRecCount) get createRecorder =>
+      (_) => throw UnimplementedError();
 }
 
 class _FakeEngine implements PlatformEngine {
