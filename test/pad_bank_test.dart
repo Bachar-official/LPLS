@@ -60,4 +60,11 @@ void main() {
     expect(copy.volume, 0.8);
   });
 
+  test('reorder moves file to the final index', () async {
+    var bank = await PadBank.initial(Player()).copyWith(midiFiles: effects);
+    bank = await bank.reorderFiles(0, 2, isMidi: true);
+    expect(bank.effects.map((e) => e.beats), [2, 3, 1]);
+    bank = await bank.reorderFiles(2, 0, isMidi: true);
+    expect(bank.effects.map((e) => e.beats), [1, 2, 3]);
+  });
 }

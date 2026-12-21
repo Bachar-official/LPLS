@@ -67,40 +67,26 @@ class PadBank {
     return await copyWith(audioFiles: newAudio, audioIndex: 0);
   }
 
+  /// Moves a file from [oldIndex] so that it ends up at [newIndex]
+  /// (`ReorderableListView.onReorderItem` semantics).
   Future<PadBank> reorderFiles(
     int oldIndex,
     int newIndex, {
     required bool isMidi,
   }) async {
-    if (isMidi) {
-      if (oldIndex < 0 ||
-          oldIndex >= midiFiles.length ||
-          newIndex < 0 ||
-          newIndex > midiFiles.length) {
-        return this;
-      }
-
-      final newMidiFiles = List<File>.from(midiFiles);
-      final file = newMidiFiles.removeAt(oldIndex);
-      if (newIndex > oldIndex) newIndex--;
-      newMidiFiles.insert(newIndex, file);
-
-      return await copyWith(midiFiles: newMidiFiles);
-    } else {
-      if (oldIndex < 0 ||
-          oldIndex >= audioFiles.length ||
-          newIndex < 0 ||
-          newIndex > audioFiles.length) {
-        return this;
-      }
-
-      final newAudioFiles = List<File>.from(audioFiles);
-      final file = newAudioFiles.removeAt(oldIndex);
-      if (newIndex > oldIndex) newIndex--;
-      newAudioFiles.insert(newIndex, file);
-
-      return await copyWith(audioFiles: newAudioFiles);
+    final files = isMidi ? midiFiles : audioFiles;
+    if (oldIndex < 0 ||
+        oldIndex >= files.length ||
+        newIndex < 0 ||
+        newIndex >= files.length) {
+      return this;
     }
+
+    final reordered = List<File>.from(files);
+    reordered.insert(newIndex, reordered.removeAt(oldIndex));
+    return isMidi
+        ? copyWith(midiFiles: reordered)
+        : copyWith(audioFiles: reordered);
   }
 
   /// Plays the current sound and moves both sound and effect to the next one.
