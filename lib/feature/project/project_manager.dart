@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:lpls/constants/constants.dart';
-import 'package:lpls/domain/di/di.dart';
 import 'package:lpls/domain/entiy/entity.dart';
 import 'package:lpls/domain/enum/enum.dart';
 
@@ -142,27 +141,33 @@ class ProjectManager {
   void sendCheckSignal(Pad pad, {bool stop = false}) =>
       state.lpDevice?.sendCheckSignal(pad, stop: stop);
 
-  void addFileToPad(
-    int page,
-    Pad pad,
-    File file, {
-    required bool isMidi,
-  }) async {
+  /// Adds files dropped onto a pad. Sounds and effects are recognized by
+  /// extension, so they don't depend on the current mode.
+  Future<void> addFilesToPad(int page, Pad pad, List<File> files) async {
+    final audio = files.where((f) => isFileSupported(Mode.audio, f)).toList();
+    final midi = files.where((f) => isFileSupported(Mode.midi, f)).toList();
+    final skipped = files.length - audio.length - midi.length;
+    debug(deps, 'Dropped on $pad: ${audio.length} audio, ${midi.length} midi');
+
+    if (skipped > 0) {
+      warning(
+        deps,
+        'Skipped $skipped unsupported files',
+        scaffoldMessage:
+            'Only audio (${FileExtensions.audio.join(', ')}) and '
+            '${FileExtensions.effect} files are supported',
+      );
+    }
+    final bank = state.banks[page]?[pad];
+    if (bank == null || (audio.isEmpty && midi.isEmpty)) return;
+
     setLoading(true);
     try {
-      checkFileExtension(state.mode, file);
-
-      final oldBank = state.banks[page]?[pad];
-      if (oldBank == null) return;
-
-      final newBank = await oldBank.addFile(file, isMidi);
-
-      final newBanks = PadStructure.from(state.banks);
-      final pageBanks = Map<Pad, PadBank>.from(newBanks[page] ?? {});
-      pageBanks[pad] = newBank;
-      newBanks[page] = pageBanks;
-
-      holder.setBanks(newBanks);
+      final newBank = await bank.copyWith(
+        audioFiles: audio.isEmpty ? null : [...bank.audioFiles, ...audio],
+        midiFiles: midi.isEmpty ? null : [...bank.midiFiles, ...midi],
+      );
+      _setBank(page, pad, newBank);
     } catch (e, s) {
       catchException(deps, e, stackTrace: s);
     } finally {
@@ -188,30 +193,32 @@ class ProjectManager {
     }
   }
 
+  /// Removes sounds or effects (depending on the mode) from the hovered pad.
   Future<void> clearBank() async {
-    if (_hoveredPad != null) {
-      debug(deps, 'Clearing bank fron pad $_hoveredPad');
-      final newBanks = PadStructure.from(state.banks);
-      final pageBanks = Map<Pad, PadBank>.from(newBanks[state.page] ?? {});
-      var bank = pageBanks[_hoveredPad] ?? PadBank.initial(di.audioEngine);
-      if (state.mode == Mode.audio) {
-        bank = await bank.copyWith(audioFiles: []);
-      } else {
-        bank = await bank.copyWith(midiFiles: []);
-      }
+    final pad = _hoveredPad;
+    final page = state.page;
+    final bank = state.banks[page]?[pad];
+    if (pad == null || bank == null) return;
 
-      pageBanks[_hoveredPad!] = bank;
-      newBanks[state.page] = pageBanks;
-      holder.setBanks(newBanks);
+    debug(deps, 'Clearing bank from pad $pad');
+    try {
+      final cleared =
+          state.mode == Mode.audio
+              ? await bank.copyWith(audioFiles: [])
+              : await bank.copyWith(midiFiles: []);
+      _setBank(page, pad, cleared);
+    } catch (e, s) {
+      catchException(deps, e, stackTrace: s);
     }
   }
 
-  void setBank(PadBank bank, Pad pad) {
-    final newBanks = PadStructure.from(state.banks);
-    final pageBanks = Map<Pad, PadBank>.from(newBanks[state.page] ?? {});
-    pageBanks[pad] = bank;
-    newBanks[state.page] = pageBanks;
-    holder.setBanks(newBanks);
+  void setBank(PadBank bank, Pad pad) => _setBank(state.page, pad, bank);
+
+  void _setBank(int page, Pad pad, PadBank bank) {
+    holder.setBanks({
+      ...state.banks,
+      page: {...?state.banks[page], pad: bank},
+    });
   }
 
   void selectPad(Pad pad) {
