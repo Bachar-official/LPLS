@@ -5,6 +5,22 @@ import 'package:lpls/domain/entiy/effect/effect_factory.dart';
 
 import 'package:minisound/player_flutter.dart' as minisound;
 
+/// Sounds removed from pads that must never be garbage collected on Windows.
+///
+/// minisound_ffi (up to 3.0.0) allocates a sound with C `calloc` but frees it
+/// with `package:ffi` `malloc.free`, which is `CoTaskMemFree` on Windows. When
+/// the garbage collector unloads a removed sound, this corrupts the heap and
+/// the app crashes. Keeping removed sounds referenced prevents the unload, at
+/// the cost of keeping their memory until the app exits. Remove this once
+/// minisound frees sounds with the matching allocator.
+final _retiredSounds = <minisound.LoadedSound>[];
+
+/// Stops [sound], which is no longer used by any pad.
+void _retireSound(minisound.LoadedSound sound) {
+  sound.stop();
+  if (Platform.isWindows) _retiredSounds.add(sound);
+}
+
 class PadBank {
   int audioIndex;
   int midiIndex;
@@ -110,11 +126,9 @@ class PadBank {
   /// Stops and releases loaded sounds. The bank must not be used afterwards.
   ///
   /// Sound memory itself is freed by minisound when a sound is garbage
-  /// collected.
+  /// collected (except on Windows, see [_retiredSounds]).
   void dispose() {
-    for (final sound in audioPlayers) {
-      sound.stop();
-    }
+    audioPlayers.forEach(_retireSound);
     audioPlayers = [];
   }
 
@@ -175,10 +189,11 @@ class PadBank {
       }
     }
 
-    // Removed sounds are freed by minisound once garbage collected.
+    // Removed sounds are freed by minisound once garbage collected
+    // (except on Windows, see [_retiredSounds]).
     final kept = result.toSet();
     for (final sound in audioPlayers) {
-      if (!kept.contains(sound)) sound.stop();
+      if (!kept.contains(sound)) _retireSound(sound);
     }
     return result;
   }
