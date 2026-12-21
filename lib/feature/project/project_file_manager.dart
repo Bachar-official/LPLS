@@ -7,7 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:lpls/constants/constants.dart';
 import 'package:lpls/domain/entiy/entity.dart';
 import 'package:lpls/utils/utils.dart';
-import 'package:minisound/engine.dart';
+import 'package:minisound/player.dart';
 import 'package:path/path.dart' as p;
 
 /// Desktop project storage: `.lpp` (open/save) and `.lpls` (import/export).
@@ -16,7 +16,7 @@ class ProjectFileManager {
 
   bool get isSaveAvailable => projectPath != null;
 
-  Future<PadStructure> open(Engine engine, {String? path}) async {
+  Future<PadStructure> open(Player engine, {String? path}) async {
     final lppPath =
         path ??
         await _pickFile(
@@ -64,7 +64,7 @@ class ProjectFileManager {
   }
 
   /// Unpacks a `.lpls` archive next to it and opens the project from there.
-  Future<PadStructure> importProject(Engine engine) async {
+  Future<PadStructure> importProject(Player engine) async {
     final archivePath = await _pickFile(
       FileExtensions.project,
       'Project import flow is cancelled',

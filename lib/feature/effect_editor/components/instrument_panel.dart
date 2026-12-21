@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:lpls/domain/di/di.dart';
 import 'package:lpls/domain/entiy/effect/direction.dart';
 import 'package:lpls/domain/enum/enum.dart';

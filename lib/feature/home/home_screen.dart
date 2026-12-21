@@ -1,6 +1,7 @@
 import 'package:fluent_ui/fluent_ui.dart'
     hide Page; // <-- ДОБАВЛЕНО: скрываем Page для избежания конфликтов
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:lpls/domain/di/di.dart';
 import 'package:lpls/domain/entiy/app_locales.dart';
 import 'package:lpls/domain/enum/screen.dart';
