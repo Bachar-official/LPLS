@@ -289,38 +289,21 @@ class ProjectManager {
   /// Sets a newly loaded project and frees sounds of the previous one.
   void _replaceProject(PadStructure structure) {
     final previous = state.banks;
+    _applyVolume(structure, state.volume);
     holder.setBanks(structure);
     PadStructureSerializer.dispose(previous);
   }
 
-  Future<void> setVolume(double volume) async {
-    if (isPadStructureEmpty(state.banks)) {
-      return;
-    }
-
-    final updatedBanks = <int, Map<Pad, PadBank>>{};
-
-    for (final entry in state.banks.entries) {
-      final page = entry.key;
-      final pageBanks = entry.value;
-
-      final updatedPageBanks = <Pad, PadBank>{};
-
-      for (final padEntry in pageBanks.entries) {
-        final pad = padEntry.key;
-        final bank = padEntry.value;
-
-        // Создаём копию банка с обновлённой громкостью
-        final updatedBank = await bank.copyWith();
-        updatedBank.allVolume = volume;
-
-        updatedPageBanks[pad] = updatedBank;
-      }
-
-      updatedBanks[page] = updatedPageBanks;
-    }
-
-    holder.setBanks(updatedBanks);
+  void setVolume(double volume) {
+    _applyVolume(state.banks, volume);
     holder.setVolume(volume);
+  }
+
+  void _applyVolume(PadStructure structure, double volume) {
+    for (final page in structure.values) {
+      for (final bank in page.values) {
+        bank.allVolume = volume;
+      }
+    }
   }
 }

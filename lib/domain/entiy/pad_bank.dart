@@ -30,6 +30,7 @@ class PadBank {
     required this.audioPlayers,
     required this.effects,
     required this.audioEngine,
+    this.volume = 0.5,
   });
 
   PadBank.initial(minisound.Engine engine)
@@ -102,18 +103,17 @@ class PadBank {
     }
   }
 
+  /// Plays the current sound and moves both sound and effect to the next one.
   Future<PadBank> trigger() async {
-    if (audioFiles.isNotEmpty && audioIndex < audioFiles.length) {
-      final sound = audioPlayers[audioIndex];
-      sound.play();
-      final newIndex = (audioIndex + 1) % audioPlayers.length;
-      return await copyWith(audioIndex: newIndex);
-    } else if (midiFiles.isNotEmpty && midiIndex < midiFiles.length) {
-      final newIndex = (midiIndex + 1) % midiFiles.length;
-      return await copyWith(midiIndex: newIndex);
+    if (isEmpty) return this;
+    if (audioPlayers.isNotEmpty) {
+      audioPlayers[audioIndex].play();
     }
-
-    return this;
+    return copyWith(
+      audioIndex:
+          audioPlayers.isEmpty ? 0 : (audioIndex + 1) % audioPlayers.length,
+      midiIndex: effects.isEmpty ? 0 : (midiIndex + 1) % effects.length,
+    );
   }
 
   Map<String, dynamic> serialize() => {
@@ -141,32 +141,11 @@ class PadBank {
     bool audioChanged = !identical(updatedAudioFiles, this.audioFiles);
     bool midiChanged = !identical(updatedMidiFiles, this.midiFiles);
 
-    List<minisound.LoadedSound> newAudioPlayers = audioPlayers;
-    List<Effect> newEffects = effects;
+    var newAudioPlayers = audioPlayers;
+    var newEffects = effects;
 
     if (audioChanged) {
-      for (final audio in audioPlayers) {
-        audio.unload();
-      }
-      audioPlayers.clear();
-      newAudioPlayers = [];
-
-      for (var file in updatedAudioFiles) {
-        final existingIndex = this.audioFiles.indexWhere(
-          (oldFile) => oldFile.path == file.path,
-        );
-
-        if (existingIndex != -1) {
-          newAudioPlayers.add(audioPlayers[existingIndex]);
-        } else {
-          final sound = await audioEngine.loadSound(
-            await File(file.path).readAsBytes(),
-            doAddToFinalizer: false,
-          );
-          sound.volume = volume;
-          newAudioPlayers.add(sound);
-        }
-      }
+      newAudioPlayers = await _loadSounds(updatedAudioFiles);
     }
 
     if (midiChanged) {
@@ -175,14 +154,54 @@ class PadBank {
       );
     }
 
+    // Indexes must stay valid after files were removed.
+    int clamp(int index, int length) => index < length ? index : 0;
+
     return PadBank(
-      audioIndex: audioIndex ?? this.audioIndex,
-      midiIndex: midiIndex ?? this.midiIndex,
+      audioIndex: clamp(audioIndex ?? this.audioIndex, newAudioPlayers.length),
+      midiIndex: clamp(midiIndex ?? this.midiIndex, newEffects.length),
       midiFiles: updatedMidiFiles,
       audioFiles: updatedAudioFiles,
       audioPlayers: newAudioPlayers,
       effects: newEffects,
       audioEngine: audioEngine,
+      volume: volume,
     );
+  }
+
+  /// Loads sounds for [files], reusing already loaded ones, and unloads
+  /// sounds of files that are not in [files] anymore.
+  Future<List<minisound.LoadedSound>> _loadSounds(List<File> files) async {
+    final result = <minisound.LoadedSound>[];
+    final loaded = <minisound.LoadedSound>[];
+    try {
+      for (final file in files) {
+        final existingIndex = audioFiles.indexWhere(
+          (oldFile) => oldFile.path == file.path,
+        );
+        if (existingIndex != -1 && existingIndex < audioPlayers.length) {
+          result.add(audioPlayers[existingIndex]);
+        } else {
+          final sound = await audioEngine.loadSound(
+            await file.readAsBytes(),
+            doAddToFinalizer: false,
+          );
+          sound.volume = volume;
+          loaded.add(sound);
+          result.add(sound);
+        }
+      }
+    } catch (_) {
+      for (final sound in loaded) {
+        sound.unload();
+      }
+      rethrow;
+    }
+
+    final kept = result.toSet();
+    for (final sound in audioPlayers) {
+      if (!kept.contains(sound)) sound.unload();
+    }
+    return result;
   }
 }
