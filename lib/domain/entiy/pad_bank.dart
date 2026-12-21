@@ -121,29 +121,12 @@ class PadBank {
     'audioFiles': audioFiles.map((file) => file.path).toList(),
   };
 
-  static Future<PadBank> deserialize(
-    Map<String, dynamic> map,
-    minisound.Engine engine,
-  ) async {
-    final midiField = 'midiFiles', audioField = 'audioFiles';
-    if (map[midiField] == null) {
-      throw Exception('Midi files is missing');
-    } else if (map[audioField] == null) {
-      throw Exception('Audio files is missing');
-    } else {
-      final midiFiles =
-          (map[midiField] as List<dynamic>).map((file) => File(file)).toList();
-      final audioFiles =
-          (map[audioField] as List<dynamic>).map((file) => File(file)).toList();
-      for (final file in [...midiFiles, ...audioFiles]) {
-        if (!file.existsSync()) {
-          throw Exception('${file.path} not exists');
-        }
-      }
-      return await PadBank.initial(
-        engine,
-      ).copyWith(midiFiles: midiFiles, audioFiles: audioFiles);
+  /// Releases loaded sounds. The bank must not be used afterwards.
+  void dispose() {
+    for (final sound in audioPlayers) {
+      sound.unload();
     }
+    audioPlayers = [];
   }
 
   Future<PadBank> copyWith({

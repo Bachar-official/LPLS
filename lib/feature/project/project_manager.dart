@@ -244,7 +244,7 @@ class ProjectManager {
     setLoading(true);
     try {
       final structure = await fileManager.importProject(holder.engine);
-      holder.setBanks(structure);
+      _replaceProject(structure);
       success(deps, 'Imported!', scaffoldMessage: 'Successfully imported');
     } on ConditionException catch (e) {
       warning(deps, e.message, scaffoldMessage: e.notificationMessage);
@@ -275,7 +275,7 @@ class ProjectManager {
     setLoading(true);
     try {
       final structure = await fileManager.open(holder.engine, path: path);
-      holder.setBanks(structure);
+      _replaceProject(structure);
       success(deps, 'Project opened');
     } on ConditionException catch (e) {
       warning(deps, e.message, scaffoldMessage: e.notificationMessage);
@@ -284,6 +284,13 @@ class ProjectManager {
     } finally {
       setLoading(false);
     }
+  }
+
+  /// Sets a newly loaded project and frees sounds of the previous one.
+  void _replaceProject(PadStructure structure) {
+    final previous = state.banks;
+    holder.setBanks(structure);
+    PadStructureSerializer.dispose(previous);
   }
 
   Future<void> setVolume(double volume) async {
