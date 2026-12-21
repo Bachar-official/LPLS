@@ -60,21 +60,29 @@ class MobileProjectScreen extends ConsumerWidget {
                           icon: const Icon(Icons.refresh, size: 24),
                           onPressed: manager.getDevices,
                         ),
-                      ],                      
+                      ],
                     ),
-                    ElevatedButton(onPressed: state.lpDevice == null ? null : manager.checkLights, child: const Text('Check connection')),
+                    ElevatedButton(
+                      onPressed:
+                          state.lpDevice == null ? null : manager.checkLights,
+                      child: const Text('Check connection'),
+                    ),
                     const Spacer(),
-                    state.isProjectEmpty
-                        ? const Text(
-                          'Project is empty.\nPlease import or open existing one.',
-                          textAlign: TextAlign.center,
-                        )
-                        : const Text('Project opened!'),
-                    if (state.isProjectEmpty)
-                      ElevatedButton(
-                        onPressed: manager.importProject,
-                        child: const Text('Import project'),
+                    Text(
+                      state.isProjectEmpty
+                          ? 'Project is empty.\nPlease import an existing one.'
+                          : 'Project "${state.projectName ?? ''}" opened!',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    ElevatedButton(
+                      onPressed: manager.importProject,
+                      child: Text(
+                        state.isProjectEmpty
+                            ? 'Import project'
+                            : 'Import another project',
                       ),
+                    ),
                     const Spacer(),
                   ],
                 ),

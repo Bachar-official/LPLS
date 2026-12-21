@@ -11,7 +11,8 @@ class MobileDI {
   late final MobileProjectManager projectManager;
 
   final Logger logger = Logger();
-  final GlobalKey<ScaffoldMessengerState> scaffoldKey = GlobalKey<ScaffoldMessengerState>();
+  final GlobalKey<ScaffoldMessengerState> scaffoldKey =
+      GlobalKey<ScaffoldMessengerState>();
   late final MobileManagerDeps deps;
 
   late final minisound.Engine audioEngine;
@@ -25,8 +26,11 @@ class MobileDI {
   }
 
   Future<void> init() async {
-      logger.d('Initializing mobile DI...');
-      await projectManager.getDevices();
+    logger.d('Initializing mobile DI...');
+    await audioEngine.init();
+    await audioEngine.start();
+    await projectManager.getDevices();
+    await projectManager.restoreLastProject();
   }
 }
 

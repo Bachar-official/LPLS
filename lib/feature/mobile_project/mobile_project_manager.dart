@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -10,6 +9,7 @@ import 'package:lpls/domain/enum/enum.dart';
 import 'package:lpls/feature/mobile_project/mobile_project_holder.dart';
 import 'package:lpls/feature/mobile_project/mobile_project_state.dart';
 import 'package:lpls/utils/utils.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 class MobileProjectManager {
@@ -110,17 +110,26 @@ class MobileProjectManager {
     }
   }
 
-  /// === ИСПРАВЛЕННАЯ ЛОГИКА ОТКРЫТИЯ ===
+  /// Directory where imported projects are kept between app launches.
+  Future<Directory> _projectsDir() async {
+    final docs = await getApplicationDocumentsDirectory();
+    return Directory(p.join(docs.path, 'projects'));
+  }
+
+  /// Picks a `.lpls` archive, unpacks it into app storage and opens it.
+  ///
+  /// The previously imported project is kept until the new one is loaded
+  /// successfully.
   Future<void> importProject() async {
     mobileDebug(deps, 'Try to import project');
     setLoading(true);
+    Directory? target;
     try {
-      final result = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['lpls', 'lpp'],
-      );
-
-      if (result == null || result.path == null) {
+      // Android doesn't know the `.lpls` MIME type, so the system picker
+      // can't filter by it: the extension is checked manually below.
+      final picked = await FilePicker.pickFile();
+      final archivePath = picked?.path;
+      if (archivePath == null) {
         mobileWarning(
           deps,
           'file pick result is null',
@@ -128,103 +137,84 @@ class MobileProjectManager {
         );
         return;
       }
-
-      final filePath = result.path!;
-      final fileName = filePath.split(Platform.pathSeparator).last;
-
-      // ИСПРАВЛЕНИЕ 1: Используем постоянную директорию приложения, а не временную.
-      // ОС не удалит эти файлы во время выступления.
-      final appDir = await getApplicationDocumentsDirectory();
-      final projectDir = Directory('${appDir.path}/lpls_current_project');
-
-      if (await projectDir.exists()) {
-        await projectDir.delete(recursive: true);
-      }
-      await projectDir.create(recursive: true);
-
-      if (fileName.endsWith('.lpls')) {
-        await FileUtils.extractLpls(filePath, projectDir.path);
-      } else {
-        // Если вдруг выбрали .lpp, просто копируем его (ассеты должны быть рядом)
-        await File(filePath).copy('${projectDir.path}/$fileName');
+      if (FileUtils.getExtension(archivePath) != FileExtensions.project) {
+        mobileWarning(
+          deps,
+          'Picked file is not a project: $archivePath',
+          scaffoldMessage:
+              'Please select a .${FileExtensions.project} project file',
+        );
+        return;
       }
 
-      // ИСПРАВЛЕНИЕ 2: Ищем .lpp файл динамически.
-      // Имя файла внутри архива может не совпадать с именем самого архива.
-      final lppFiles =
-          await projectDir
-              .list(recursive: true)
-              .where((e) => e.path.endsWith('.lpp'))
-              .toList();
+      final root = await _projectsDir();
+      final name = p.basenameWithoutExtension(archivePath);
+      target = Directory(
+        p.join(root.path, '${DateTime.now().millisecondsSinceEpoch}_$name'),
+      );
+      final lppPath = await FileUtils.extractProject(archivePath, target.path);
+      await _loadProject(lppPath, name);
 
-      if (lppFiles.isEmpty) {
-        throw Exception('No .lpp file found in project');
+      // The new project is loaded, older ones are not needed anymore.
+      await for (final entity in root.list()) {
+        if (entity.path != target.path) {
+          await entity.delete(recursive: true);
+        }
       }
-
-      final lppPath = lppFiles.first.path;
-      await _loadProjectFromFile(lppPath);
+      mobileSuccess(
+        deps,
+        'Project imported',
+        scaffoldMessage: 'Project "$name" opened',
+      );
     } catch (e, s) {
+      if (target != null && await target.exists()) {
+        await target.delete(recursive: true);
+      }
       mobileCatchException(deps, e, stackTrace: s);
     } finally {
+      await FilePicker.clearTemporaryFiles();
       setLoading(false);
     }
   }
 
-  Future<void> openProject({String? path}) async {
-    if (path != null) {
-      await _loadProjectFromFile(path);
-    } else {
-      // Если путь не передан, запускаем стандартный процесс выбора и импорта
-      await importProject();
-    }
-  }
-
-  /// Вынесенная логика чтения JSON и инициализации банков
-  Future<void> _loadProjectFromFile(String filePath) async {
-    mobileDebug(deps, 'Trying to open project from file: $filePath');
+  /// Opens the last imported project, if there is one.
+  Future<void> restoreLastProject() async {
     setLoading(true);
     try {
-      final file = File(filePath);
-      final jsonString = await file.readAsString();
-      final Map<String, dynamic> decoded = jsonDecode(jsonString);
+      final root = await _projectsDir();
+      if (!await root.exists()) return;
 
-      final baseDir = FileUtils.getBasePath(filePath);
+      final dirs = await root.list().where((e) => e is Directory).toList();
+      if (dirs.isEmpty) return;
+      // Names start with the import timestamp, so the last one is the newest.
+      dirs.sort((a, b) => a.path.compareTo(b.path));
+      final dir = dirs.last;
 
-      final banks = <int, Map<Pad, PadBank>>{};
-      for (final bankEntry in decoded.entries) {
-        final page = int.parse(bankEntry.key);
-        final padMap = <Pad, PadBank>{};
-
-        for (final padEntry in (bankEntry.value as Map).entries) {
-          final pad = Pad.values.firstWhere((p) => p.name == padEntry.key);
-          final data = padEntry.value as Map;
-
-          final midiPaths =
-              (data['midiFiles'] as List).map((relPath) {
-                return File('$baseDir/$relPath');
-              }).toList();
-
-          final audioPaths =
-              (data['audioFiles'] as List).map((relPath) {
-                return File('$baseDir/$relPath');
-              }).toList();
-
-          // ИСПРАВЛЕНИЕ 3: Используем holder.engine вместо di.audioEngine.
-          // di.audioEngine — это десктопный инстанс, на мобилке он не инициализирован корректно.
-          padMap[pad] = await PadBank.initial(
-            holder.engine,
-          ).copyWith(midiFiles: midiPaths, audioFiles: audioPaths);
-        }
-        banks[page] = padMap;
+      final lppPath = await FileUtils.findProjectFile(dir.path);
+      if (lppPath == null) {
+        mobileWarning(deps, 'No project file in ${dir.path}');
+        return;
       }
-
-      holder.setBanks(banks);
-      mobileSuccess(deps, 'Project opened');
+      final dirName = p.basename(dir.path);
+      final name = dirName.substring(dirName.indexOf('_') + 1);
+      await _loadProject(lppPath, name);
+      mobileDebug(deps, 'Restored project "$name"');
     } catch (e, s) {
       mobileCatchException(deps, e, stackTrace: s);
     } finally {
       setLoading(false);
     }
+  }
+
+  Future<void> _loadProject(String lppPath, String name) async {
+    mobileDebug(deps, 'Trying to open project from file: $lppPath');
+    final structure = await PadStructureSerializer.readFile(
+      lppPath,
+      holder.engine,
+    );
+    final previous = state.banks;
+    holder.setProject(structure, name);
+    PadStructureSerializer.dispose(previous);
   }
 
   Future<void> checkLights() async {
