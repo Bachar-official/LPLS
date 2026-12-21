@@ -4,8 +4,45 @@ on:
   push:
     branches:
       - main
+  # Checks and builds for every pull request, including PRs into feature
+  # branches. Releases are created only on push to main.
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # A new push to a PR cancels its previous run; main builds are never cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  check:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # TODO: make warnings fatal once existing warnings are fixed.
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: |
+          if [ -d test ]; then
+            flutter test
+          else
+            echo "No tests yet"
+          fi
+
   build:
     runs-on: ${{ matrix.build_target.os }}
     strategy:
@@ -20,12 +57,13 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
 
       - name: Flutter doctor
         run: flutter doctor
@@ -92,12 +130,13 @@ jobs:
 
   release:
     name: Create GitHub Release
-    needs: build
+    if: github.event_name == 'push'
+    needs: [check, build]
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
