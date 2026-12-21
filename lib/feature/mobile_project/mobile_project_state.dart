@@ -11,6 +11,7 @@ class MobileProjectState {
   final int page;
   final bool isLoading;
   final PadStructure banks;
+  final String? projectName;
 
   bool get isProjectEmpty => isPadStructureEmpty(banks);
 
@@ -21,6 +22,7 @@ class MobileProjectState {
     required this.isLoading,
     required this.lpDevice,
     required this.page,
+    required this.projectName,
   });
 
   MobileProjectState.initial(minisound.Engine engine)
@@ -29,7 +31,8 @@ class MobileProjectState {
       device = null,
       lpDevice = null,
       isLoading = false,
-      page = 0;
+      page = 0,
+      projectName = null;
 
   MobileProjectState copyWith({
     MidiDevice? device,
@@ -40,6 +43,7 @@ class MobileProjectState {
     PadStructure? banks,
     LaunchpadDevice? lpDevice,
     bool nullableLpDevice = false,
+    String? projectName,
   }) => MobileProjectState(
     banks: banks ?? this.banks,
     device: nullableDevice ? null : device ?? this.device,
@@ -47,5 +51,6 @@ class MobileProjectState {
     isLoading: isLoading ?? this.isLoading,
     lpDevice: nullableLpDevice ? null : lpDevice ?? this.lpDevice,
     page: page ?? this.page,
+    projectName: projectName ?? this.projectName,
   );
 }
