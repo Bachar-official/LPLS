@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 enum Direction {
   left(Icon(Icons.arrow_circle_left_outlined, size: 30.0,), 'Shift left'),
@@ -10,3 +10,4 @@ enum Direction {
   final String tooltip;
   const Direction(this.icon, this.tooltip);
 }
+

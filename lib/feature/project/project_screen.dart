@@ -1,5 +1,6 @@
-import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/material.dart' hide MenuBar, Colors, IconButton, Slider;
+﻿import 'package:fluent_ui/fluent_ui.dart';
+import 'package:material_ui/material_ui.dart'
+    hide MenuBar, Colors, IconButton, Slider;
 import 'package:flutter_midi_command/flutter_midi_command.dart';
 import 'package:lpls/domain/di/di.dart';
 import 'package:lpls/domain/enum/mode.dart';
@@ -36,13 +37,19 @@ class ProjectScreen extends ConsumerWidget {
                       ? locale.no_device
                       : locale.current_page(state.page + 1),
                 ),
-                const SizedBox(width: 20),
-                Slider(value: state.volume, onChanged: isPadStructureEmpty(state.banks) ? null : manager.setVolume, min: 0.0, max: 1.0),
-              ],
-            ),
-            commandBar: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
+                const SizedBox(width: 12),
+                SizedBox(
+                  width: 140,
+                  child: Slider(
+                    value: state.volume,
+                    onChanged:
+                        isPadStructureEmpty(state.banks)
+                            ? null
+                            : manager.setVolume,
+                    min: 0.0,
+                    max: 1.0,
+                  ),
+                ),
                 ComboBox<MidiDevice?>(
                   onChanged: manager.setDevice,
                   placeholder: Text(locale.select_midi),
@@ -68,10 +75,7 @@ class ProjectScreen extends ConsumerWidget {
                 ),
                 SegmentedButton<Mode>(
                   segments: [
-                    ButtonSegment(
-                      label: Text(locale.audio),
-                      value: Mode.audio,
-                    ),
+                    ButtonSegment(label: Text(locale.audio), value: Mode.audio),
                     ButtonSegment(label: Text(locale.midi), value: Mode.midi),
                   ],
                   selected: {state.mode},
@@ -79,7 +83,7 @@ class ProjectScreen extends ConsumerWidget {
                       manager.isConnected ? manager.setMode : null,
                 ),
               ],
-            ),
+            ),            
           ),
           content: LayoutBuilder(
             builder: (context, constraints) {
@@ -92,11 +96,7 @@ class ProjectScreen extends ConsumerWidget {
                     height: size,
                     child:
                         state.device == null
-                            ? Center(
-                              child: Text(
-                                locale.no_connected,
-                              ),
-                            )
+                            ? Center(child: Text(locale.no_connected))
                             : PadGrid(
                               page: state.page,
                               mode: state.mode,

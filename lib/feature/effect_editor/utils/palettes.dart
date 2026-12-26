@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:lpls/domain/enum/brightness.dart';
 import 'package:lpls/domain/enum/color_mk1.dart';
 import 'package:lpls/domain/enum/color_mk2.dart';
@@ -116,3 +116,4 @@ Map<FullColor<T>, Color> buildColorMap<T extends LPColor>(List<T> values) {
   }
   return map;
 }
+

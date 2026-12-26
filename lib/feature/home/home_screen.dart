@@ -1,5 +1,5 @@
-import 'package:fluent_ui/fluent_ui.dart'
-    hide Page; // <-- ДОБАВЛЕНО: скрываем Page для избежания конфликтов
+﻿import 'package:fluent_ui/fluent_ui.dart'
+    hide Page; // <-- ЧТОБЫ: убрать конфликт Page между двумя либами
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:lpls/domain/di/di.dart';
