@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:lpls/domain/di/mobile_di.dart';
 import 'package:lpls/feature/mobile_project/mobile_project_screen.dart';
 
@@ -16,3 +16,4 @@ class MobileApp extends StatelessWidget {
     );
   }
 }
+

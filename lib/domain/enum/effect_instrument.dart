@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:material_ui/material_ui.dart';
 
 enum EffectInstrument {
   brush('brush.png', 'Brush'),
@@ -14,3 +14,4 @@ enum EffectInstrument {
     return Image.asset('assets/icons/$assetName', width: 30, height: 30);
   }
 }
+

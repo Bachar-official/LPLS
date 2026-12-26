@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:material_ui/material_ui.dart';
 import 'package:lpls/constants/audio.dart';
 import 'package:lpls/domain/entiy/manager_deps.dart';
 import 'package:lpls/feature/mobile_project/mobile_project_holder.dart';
@@ -36,3 +36,4 @@ class MobileDI {
 }
 
 final mobileDI = MobileDI();
+

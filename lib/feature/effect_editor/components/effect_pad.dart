@@ -1,6 +1,6 @@
-import 'package:fluent_ui/fluent_ui.dart' hide Colors;
+﻿import 'package:fluent_ui/fluent_ui.dart' hide Colors;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart' show Theme, Colors;
+import 'package:material_ui/material_ui.dart' show Theme, Colors;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:lpls/domain/di/di.dart';
@@ -86,3 +86,4 @@ class EffectPad extends ConsumerWidget {
     );
   }
 }
+

@@ -18,9 +18,11 @@ dependencies:
   flutter_midi_command: ^1.4.0
   flutter_riverpod: ^3.5.0
   intl: any
+  material_ui: ^1.14.0
   minisound: ^3.0.1
   path: ^1.9.1
   path_provider: ^2.1.7
+  window_manager: ^0.7.2
 
 dev_dependencies:
   flutter_test:
