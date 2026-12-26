@@ -13,7 +13,7 @@ abstract class LaunchpadDevice<T extends LPColor> {
   late final String name;
   Map<Pad, int> get mapping;
 
-  Map<Pad, (T, Btness?)> _globalFrame = {};
+  final Map<Pad, (T, Btness?)> _globalFrame = {};
   final List<_ActiveEffect<T>> _activeEffects = [];
 
   Timer? _effectTimer;

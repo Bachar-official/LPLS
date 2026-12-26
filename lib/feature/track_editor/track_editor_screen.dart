@@ -1,6 +1,7 @@
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/material.dart' hide Colors, IconButton;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:lpls/domain/di/di.dart';
 import 'package:lpls/domain/enum/mode.dart';
 import 'package:lpls/feature/project/project_holder.dart';
@@ -44,7 +45,7 @@ class TrackEditorScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(8.0),
               child: ReorderableListView(
                 scrollDirection: Axis.horizontal,
-                onReorder: (oldIndex, newIndex) {
+                onReorderItem: (oldIndex, newIndex) {
                   manager.reorderTracks(oldIndex, newIndex);
                 },
                 children:
@@ -71,8 +72,9 @@ class TrackEditorScreen extends ConsumerWidget {
                                 index,
                                 GestureDetector(
                                   key: ValueKey(file.path),
-                                  onTap: () => manager.onClickTrack(index, true),
-                                  child: SampleWidget(                                    
+                                  onTap:
+                                      () => manager.onClickTrack(index, true),
+                                  child: SampleWidget(
                                     index: index,
                                     file: file,
                                     isMidi: true,

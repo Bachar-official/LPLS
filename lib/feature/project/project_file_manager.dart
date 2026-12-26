@@ -1,89 +1,32 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:lpls/constants/pad_structure.dart';
+import 'package:lpls/constants/constants.dart';
 import 'package:lpls/domain/entiy/entity.dart';
-import 'package:lpls/domain/enum/enum.dart';
-import 'package:lpls/feature/project/utils/check_file_extension.dart';
 import 'package:lpls/utils/utils.dart';
-import 'package:minisound/engine_flutter.dart';
+import 'package:minisound/player.dart';
+import 'package:path/path.dart' as p;
 
+/// Desktop project storage: `.lpp` (open/save) and `.lpls` (import/export).
 class ProjectFileManager {
-  final midiFilesField = 'midiFiles';
-  final audioFilesField = 'audioFiles';
   String? projectPath;
 
   bool get isSaveAvailable => projectPath != null;
 
-  ProjectFileManager() {
-    projectPath = null;
-  }
+  Future<PadStructure> open(Player engine, {String? path}) async {
+    final lppPath =
+        path ??
+        await _pickFile(
+          FileExtensions.tempProject,
+          'Project open flow cancelled',
+        );
 
-  Future<PadStructure> open(Engine engine, {String? path}) async {
-    final result =
-        path == null
-            ? await FilePicker.platform.pickFiles(
-              allowMultiple: false,
-              type: FileType.custom,
-              allowedExtensions: [FileExtensions.tempProject],
-            )
-            : null;
-
-    final filePath = path ?? result?.files.single.path;
-
-    if (filePath == null) {
-      throw ConditionException(
-        'file picker result is null',
-        'Project open flow cancelled',
-      );
-    }
-
-    projectPath = filePath;
-
-    // Opening lpp and decoding
-    final file = File(filePath);
-    final jsonString = await file.readAsString();
-    final Map<String, dynamic> decoded = jsonDecode(jsonString);
-
-    final baseDir = FileUtils.getBasePath(filePath);
-
-    // Filling banks
-    final banks = <int, Map<Pad, PadBank>>{};
-    for (final bankEntry in decoded.entries) {
-      final page = int.parse(bankEntry.key);
-      final padMap = <Pad, PadBank>{};
-
-      for (final padEntry in (bankEntry.value as Map).entries) {
-        final pad = Pad.values.firstWhere((p) => p.name == padEntry.key);
-        final data = padEntry.value as Map;
-
-        if (data[midiFilesField] == null) {
-          throw Exception('No midi files field found');
-        }
-        if (data[audioFilesField] == null) {
-          throw Exception('No midi files field found');
-        }
-
-        final midiPaths =
-            (data[midiFilesField] as List).map((relPath) {
-              return File('$baseDir/$relPath');
-            }).toList();
-
-        final audioPaths =
-            (data[audioFilesField] as List).map((relPath) {
-              return File('$baseDir/$relPath');
-            }).toList();
-
-        padMap[pad] = await PadBank.initial(
-          engine,
-        ).copyWith(midiFiles: midiPaths, audioFiles: audioPaths);
-      }
-
-      banks[page] = padMap;
-    }
-    return banks;
+    final structure = await PadStructureSerializer.readFile(lppPath, engine);
+    projectPath = lppPath;
+    return structure;
   }
 
   Future<void> saveProject(
@@ -93,144 +36,122 @@ class ProjectFileManager {
     if (isPadStructureEmpty(structure)) {
       throw ConditionException('banks is empty', 'Project is empty');
     }
-    String? pickerResult;
-    if (projectPath == null || saveAs) {
-      pickerResult = await FilePicker.platform.saveFile(
-        dialogTitle: 'Save project',
-        fileName: FileExtensions.tempProjectFileName,
-      );
+
+    final content = jsonEncode(PadStructureSerializer.serialize(structure));
+    final bytes = Uint8List.fromList(utf8.encode(content));
+
+    final currentPath = projectPath;
+    if (!saveAs && currentPath != null) {
+      await File(currentPath).writeAsBytes(bytes);
+      return;
     }
 
-    if (projectPath == null && pickerResult == null) {
+    final uri = await FilePicker.saveFile(
+      dialogTitle: 'Save project',
+      fileName:
+          currentPath != null
+              ? p.basename(currentPath)
+              : FileExtensions.tempProjectFileName,
+      bytes: bytes,
+    );
+    if (uri == null) {
       throw ConditionException(
         'file picker result is null',
         'Project save flow is cancelled',
       );
     }
-
-    // Serializing project structure and saving at file
-    final content = jsonEncode(PadStructureSerializer.serialize(structure));
-    await File(
-      saveAs ? pickerResult! : projectPath ?? pickerResult!,
-    ).writeAsString(content);
+    projectPath = uri.toFilePath();
   }
 
-  Future<PadStructure> importProject(Engine engine) async {
-    final pickerResult = await FilePicker.platform.pickFiles(
-      allowMultiple: false,
-      type: FileType.custom,
-      allowedExtensions: [FileExtensions.project],
+  /// Unpacks a `.lpls` archive next to it and opens the project from there.
+  Future<PadStructure> importProject(Player engine) async {
+    final archivePath = await _pickFile(
+      FileExtensions.project,
+      'Project import flow is cancelled',
     );
-    if (pickerResult == null) {
-      throw ConditionException(
-        'file picker result is null',
-        'Project import flow is cancelled',
-      );
-    }
-
-    final baseName =
-        pickerResult.paths.last != null
-            ? pickerResult.paths.last!
-                .split(Platform.pathSeparator)
-                .last
-                .split('.')
-                .first
-            : 'project';
-
-    final baseDirectory = FileUtils.getBasePath(pickerResult.paths.last!);
-    await FileUtils.extractLpls(
-      pickerResult.paths.last!,
-      '$baseDirectory/$baseName',
-    );
-
-    return await open(engine, path: '$baseDirectory${Platform.pathSeparator}$baseName${Platform.pathSeparator}$baseName.lpp');
+    final outputDir = p.withoutExtension(archivePath);
+    final lppPath = await FileUtils.extractProject(archivePath, outputDir);
+    return open(engine, path: lppPath);
   }
 
+  /// Packs the project with all its effects and sounds into a `.lpls` archive.
   Future<void> exportProject(PadStructure structure) async {
     if (isPadStructureEmpty(structure)) {
       throw ConditionException('banks is empty', 'Project is empty!');
     }
-    final path = await FilePicker.platform.saveFile(
-      dialogTitle: 'Export project to...',
-      fileName: FileExtensions.projectFileName,
-    );
-    final baseName =
-        path != null
-            ? path.split(Platform.pathSeparator).last.split('.').first
-            : 'project';
 
-    // If no path selected
-    if (path == null) {
+    final archive = Archive();
+    // Source file path -> path inside archive.
+    final packed = <String, String>{};
+    final usedNames = <String>{};
+
+    Future<String> pack(File file, String dir) async {
+      final existing = packed[file.path];
+      if (existing != null) return existing;
+
+      // Files with equal names from different folders must not collide.
+      final name = p.basenameWithoutExtension(file.path);
+      final ext = p.extension(file.path);
+      var archivePath = '$dir/$name$ext';
+      for (var i = 1; usedNames.contains(archivePath); i++) {
+        archivePath = '$dir/${name}_$i$ext';
+      }
+      usedNames.add(archivePath);
+
+      archive.addFile(ArchiveFile.bytes(archivePath, await file.readAsBytes()));
+      return packed[file.path] = archivePath;
+    }
+
+    final serialized = <String, Map<String, Map<String, List<String>>>>{};
+    for (final pageEntry in structure.entries) {
+      final padMap = <String, Map<String, List<String>>>{};
+      for (final padEntry in pageEntry.value.entries) {
+        final bank = padEntry.value;
+        padMap[padEntry.key.name] = {
+          PadStructureSerializer.midiFilesField: [
+            for (final file in bank.midiFiles) await pack(file, 'effects'),
+          ],
+          PadStructureSerializer.audioFilesField: [
+            for (final file in bank.audioFiles) await pack(file, 'audio'),
+          ],
+        };
+      }
+      serialized[pageEntry.key.toString()] = padMap;
+    }
+
+    archive.addFile(
+      ArchiveFile.string(
+        'project.${FileExtensions.tempProject}',
+        jsonEncode(serialized),
+      ),
+    );
+
+    final currentPath = projectPath;
+    final uri = await FilePicker.saveFile(
+      dialogTitle: 'Export project to...',
+      fileName:
+          currentPath != null
+              ? '${p.basenameWithoutExtension(currentPath)}.${FileExtensions.project}'
+              : FileExtensions.projectFileName,
+      bytes: ZipEncoder().encodeBytes(archive),
+    );
+    if (uri == null) {
       throw ConditionException(
         'file picker result is null',
         'Project export flow is cancelled',
       );
     }
+  }
 
-    // Creating temp directories
-    final tempDir = await Directory.systemTemp.createTemp('lpls_temp_');
-    final effectsDir = Directory('${tempDir.path}/effects');
-    final audioDir = Directory('${tempDir.path}/audio');
-    await effectsDir.create(recursive: true);
-    await audioDir.create(recursive: true);
-
-    // Serializing project and copying files
-    final serializedBanks = <String, Map<String, Map<String, List<String>>>>{};
-
-    for (final bankEntry in structure.entries) {
-      final bankIndex = bankEntry.key;
-      final serializedPadMap = <String, Map<String, List<String>>>{};
-
-      for (final padEntry in bankEntry.value.entries) {
-        final pad = padEntry.key;
-        final bank = padEntry.value;
-
-        final updatedMidiPaths = <String>[];
-        for (final file in bank.midiFiles) {
-          final newPath = '${effectsDir.path}/${file.uri.pathSegments.last}';
-          await file.copy(newPath);
-          updatedMidiPaths.add('effects/${file.uri.pathSegments.last}');
-        }
-
-        final updatedAudioPaths = <String>[];
-        for (final file in bank.audioFiles) {
-          final newPath = '${audioDir.path}/${file.uri.pathSegments.last}';
-          await file.copy(newPath);
-          updatedAudioPaths.add('audio/${file.uri.pathSegments.last}');
-        }
-
-        serializedPadMap[pad.name] = {
-          midiFilesField: updatedMidiPaths,
-          audioFilesField: updatedAudioPaths,
-        };
-      }
-
-      serializedBanks[bankIndex.toString()] = serializedPadMap;
+  Future<String> _pickFile(String extension, String cancelMessage) async {
+    final file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: [extension],
+    );
+    final path = file?.path;
+    if (path == null) {
+      throw ConditionException('file picker result is null', cancelMessage);
     }
-
-    // Writing lpp file and archiving at ZIP
-    final projectJson = jsonEncode(serializedBanks);
-    final lppFile = File('${tempDir.path}/$baseName.lpp');
-    await lppFile.writeAsString(projectJson);
-
-    final encoder = ZipEncoder();
-    final archive = Archive();
-
-    for (final entity in tempDir.listSync(recursive: true)) {
-      if (entity is File) {
-        final relativePath = entity.path.substring(tempDir.path.length + 1);
-        final data = await entity.readAsBytes();
-        archive.addFile(ArchiveFile(relativePath, data.length, data));
-      }
-    }
-
-    final zipData = encoder.encode(archive);
-    final outFile = File(path);
-    await outFile.writeAsBytes(zipData);
-
-    // Deleting temp dir and writing success message
-    if (tempDir.existsSync()) {
-      await tempDir.delete(recursive: true);
-    }
+    return path;
   }
 }

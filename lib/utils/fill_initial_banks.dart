@@ -3,9 +3,9 @@ import 'package:lpls/constants/paging_pads.dart';
 import 'package:lpls/domain/entiy/pad_bank.dart';
 import 'package:lpls/domain/enum/pad.dart';
 
-import 'package:minisound/engine_flutter.dart' as minisound;
+import 'package:minisound/player_flutter.dart' as minisound;
 
-PadStructure fillInitialBanks(minisound.Engine engine) {
+PadStructure fillInitialBanks(minisound.Player engine) {
   final PadStructure result = {};
 
   for (int page = 0; page <= 7; page++) {

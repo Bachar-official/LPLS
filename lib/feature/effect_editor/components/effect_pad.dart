@@ -2,6 +2,7 @@ import 'package:fluent_ui/fluent_ui.dart' hide Colors;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' show Theme, Colors;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:lpls/domain/di/di.dart';
 import 'package:lpls/domain/enum/effect_instrument.dart';
 import 'package:lpls/domain/enum/pad.dart';
