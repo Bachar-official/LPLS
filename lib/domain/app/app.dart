@@ -20,9 +20,9 @@ class App extends ConsumerWidget {
     return FluentApp(
       localizationsDelegates: [
         AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
+        // GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        // GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: [Locale('en'), Locale('ru')],
       locale: Locale(state.locale.name),

@@ -2,26 +2,45 @@
     "@@locale": "ru",
 
     "file": "Файл",
+    "@file": {},
     "screen": "Экран",
+    "@screen": {},
     "project": "Проект",
+    "@project": {},
     "effect": "Редактор эффекта",
+    "@effect": {},
     "theme": "Тема",
+    "@theme": {},
     "theme_light": "Светлая",
+    "@theme_light": {},
     "theme_dark": "Тёмная",
+    "@theme_dark": {},
     "theme_system": "Системная",
+    "@theme_system": {},
     "open": "Открыть...",
+    "@open": {},
     "save": "Сохранить",
+    "@save": {},
     "save_as": "Сохранить как...",
+    "@save_as": {},
     "exit": "Выйти",
+    "@exit": {},
     "export": "Экспортировать",
+    "@export": {},
     "import": "Импортировать",
+    "@import": {},
     "effect_clear": "Очистить эффект",
+    "@effect_clear": {},
 
     "locale": "Язык",
+    "@locale": {},
     "locale_en": "English",
+    "@locale_en": {},
     "locale_ru": "Русский",
+    "@locale_ru": {},
 
     "no_device": "Нет устройства",
+    "@no_device": {},
     "current_page": "Текущая страница: {pageNumber}",
     "@current_page": {
         "description": "Индикатор текущей страницы",
@@ -32,12 +51,18 @@
         }
     },
     "select_midi": "Выбрать устройство MIDI",
+    "@select_midi": {},
     "no_devices": "Устройства не найдены",
+    "@no_devices": {},
     "audio": "Аудио",
+    "@audio": {},
     "midi": "MIDI",
+    "@midi": {},
     "no_connected": "Нет подключённых устройств или соединено несовместимое устройство",
+    "@no_connected": {},
 
     "no_effect": "Нет эффекта",
+    "@no_effect": {},
     "frame_number": "Редкатор эффекта - кадр №{frameNumber}",
     "@frame_number": {
         "description": "Заголовок редактора эффекта",
@@ -48,9 +73,12 @@
         }
     },
     "no_effect_body": "Эффекта пока нет\nПожалуйста, откройте существующий эффект или создайте первый кадр, нажав на кнопку \"+\"",
+    "@no_effect_body": {},
     "no_frames": "Нет кадров",
+    "@no_frames": {},
 
     "no_files": "Пока что нет файлов",
+    "@no_files": {},
     "track_editor": "Редактор трека ({mode})",
     "@track_editor": {
         "description": "Заголовок редактора трека",
@@ -60,5 +88,4 @@
             }
         }
     }
-    
 }
