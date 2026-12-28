@@ -284,6 +284,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Track editor ({mode})'**
   String track_editor(String mode);
+
+  /// No description provided for @audio_slicer.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio slicer'**
+  String get audio_slicer;
+
+  /// No description provided for @slicer_drop_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop a WAV or MP3 file here'**
+  String get slicer_drop_hint;
+
+  /// No description provided for @slicer_razor.
+  ///
+  /// In en, this message translates to:
+  /// **'Razor'**
+  String get slicer_razor;
+
+  /// No description provided for @slicer_listen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get slicer_listen;
+
+  /// No description provided for @slicer_snap.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap'**
+  String get slicer_snap;
+
+  /// No description provided for @slicer_snap_bar.
+  ///
+  /// In en, this message translates to:
+  /// **'1'**
+  String get slicer_snap_bar;
+
+  /// No description provided for @slicer_snap_half.
+  ///
+  /// In en, this message translates to:
+  /// **'1/2'**
+  String get slicer_snap_half;
+
+  /// No description provided for @slicer_snap_quarter.
+  ///
+  /// In en, this message translates to:
+  /// **'1/4'**
+  String get slicer_snap_quarter;
+
+  /// No description provided for @slicer_snap_eighth.
+  ///
+  /// In en, this message translates to:
+  /// **'1/8'**
+  String get slicer_snap_eighth;
+
+  /// No description provided for @slicer_snap_none.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get slicer_snap_none;
+
+  /// No description provided for @slicer_bpm.
+  ///
+  /// In en, this message translates to:
+  /// **'BPM'**
+  String get slicer_bpm;
+
+  /// No description provided for @slicer_tap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap'**
+  String get slicer_tap;
+
+  /// No description provided for @slicer_stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get slicer_stop;
+
+  /// No description provided for @slicer_undo_cut.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo cut'**
+  String get slicer_undo_cut;
+
+  /// No description provided for @slicer_no_file.
+  ///
+  /// In en, this message translates to:
+  /// **'No audio file loaded'**
+  String get slicer_no_file;
+
+  /// No description provided for @slicer_samples.
+  ///
+  /// In en, this message translates to:
+  /// **'samples'**
+  String get slicer_samples;
+
+  /// No description provided for @slicer_output_dir.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get slicer_output_dir;
+
+  /// No description provided for @slicer_output_not_set.
+  ///
+  /// In en, this message translates to:
+  /// **'Output directory is not set'**
+  String get slicer_output_not_set;
+
+  /// No description provided for @slicer_pick_output_dir.
+  ///
+  /// In en, this message translates to:
+  /// **'Select samples output directory'**
+  String get slicer_pick_output_dir;
+
+  /// No description provided for @slicer_unsupported_format.
+  ///
+  /// In en, this message translates to:
+  /// **'Only WAV and MP3 files are supported'**
+  String get slicer_unsupported_format;
+
+  /// Info bar after exporting samples
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {count} samples'**
+  String slicer_saved(int count);
 }
 
 class _AppLocalizationsDelegate

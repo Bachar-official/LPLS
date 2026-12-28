@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:lpls/domain/di/di.dart';
 import 'package:lpls/domain/entiy/app_locales.dart';
 import 'package:lpls/domain/enum/screen.dart';
+import 'package:lpls/feature/audio_slicer/audio_slicer_screen.dart';
 import 'package:lpls/feature/effect_editor/effect_screen.dart';
 import 'package:lpls/feature/home/home_holder.dart';
 import 'package:lpls/feature/home/home_state.dart';
@@ -33,6 +34,8 @@ class HomeScreen extends ConsumerWidget {
           return const EffectScreen();
         case Screen.trackEditor:
           return const TrackEditorScreen();
+        case Screen.audioSlicer:
+          return const AudioSlicerScreen();
       }
     }
 
@@ -54,6 +57,12 @@ class HomeScreen extends ConsumerWidget {
                 RadioMenuFlyoutItem<Screen>(
                   text: Text(locale.effect),
                   value: Screen.effectEditor,
+                  groupValue: state.screen,
+                  onChanged: manager.setScreen,
+                ),
+                RadioMenuFlyoutItem<Screen>(
+                  text: Text(locale.audio_slicer),
+                  value: Screen.audioSlicer,
                   groupValue: state.screen,
                   onChanged: manager.setScreen,
                 ),

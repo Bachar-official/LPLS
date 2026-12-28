@@ -1,1 +1,1 @@
-enum Screen { project, effectEditor, trackEditor }
+enum Screen { project, effectEditor, trackEditor, audioSlicer }

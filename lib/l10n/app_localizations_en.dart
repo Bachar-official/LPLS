@@ -110,4 +110,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String track_editor(String mode) {
     return 'Track editor ($mode)';
   }
+
+  @override
+  String get audio_slicer => 'Audio slicer';
+
+  @override
+  String get slicer_drop_hint => 'Drop a WAV or MP3 file here';
+
+  @override
+  String get slicer_razor => 'Razor';
+
+  @override
+  String get slicer_listen => 'Listen';
+
+  @override
+  String get slicer_snap => 'Snap';
+
+  @override
+  String get slicer_snap_bar => '1';
+
+  @override
+  String get slicer_snap_half => '1/2';
+
+  @override
+  String get slicer_snap_quarter => '1/4';
+
+  @override
+  String get slicer_snap_eighth => '1/8';
+
+  @override
+  String get slicer_snap_none => 'None';
+
+  @override
+  String get slicer_bpm => 'BPM';
+
+  @override
+  String get slicer_tap => 'Tap';
+
+  @override
+  String get slicer_stop => 'Stop';
+
+  @override
+  String get slicer_undo_cut => 'Undo cut';
+
+  @override
+  String get slicer_no_file => 'No audio file loaded';
+
+  @override
+  String get slicer_samples => 'samples';
+
+  @override
+  String get slicer_output_dir => 'Output';
+
+  @override
+  String get slicer_output_not_set => 'Output directory is not set';
+
+  @override
+  String get slicer_pick_output_dir => 'Select samples output directory';
+
+  @override
+  String get slicer_unsupported_format =>
+      'Only WAV and MP3 files are supported';
+
+  @override
+  String slicer_saved(int count) {
+    return 'Saved $count samples';
+  }
 }

@@ -18,12 +18,21 @@ class HomeManager {
   HomeState get state => holder.rState;
   List<MenuFlyoutItem> get fileMenuItems => _getFileMenuItems();
 
-  void setScreen(Screen screen) => holder.setScreen(screen);
+  void setScreen(Screen screen) {
+    if (state.screen == Screen.audioSlicer && screen != Screen.audioSlicer) {
+      di.audioSlicerManager.stopPreview();
+    }
+    holder.setScreen(screen);
+  }
 
-  void setTheme(ThemeMode theme) => holder.setTheme(theme);
+  void setTheme(ThemeMode theme) {
+    holder.setTheme(theme);
+    di.settingsService.update(theme: theme);
+  }
 
   void toProjectScreen() => setScreen(Screen.project);
   void toTrackScreen() => setScreen(Screen.trackEditor);
+  void toAudioSlicerScreen() => setScreen(Screen.audioSlicer);
 
   void toEffectScreen() {
     di.effectManager.setFromTrackEditor(state.screen == Screen.trackEditor);
@@ -35,6 +44,8 @@ class HomeManager {
       await di.effectManager.openEffect();
     } else if (state.screen == Screen.project) {
       await di.projectManager.openProject();
+    } else if (state.screen == Screen.audioSlicer) {
+      await di.audioSlicerManager.openFile();
     }
   }
 
@@ -43,6 +54,8 @@ class HomeManager {
       await di.effectManager.saveEffect();
     } else if (state.screen == Screen.project) {
       await di.projectManager.saveProject();
+    } else if (state.screen == Screen.audioSlicer) {
+      await di.audioSlicerManager.save();
     }
   }
 
@@ -51,6 +64,8 @@ class HomeManager {
       await di.projectManager.saveProject(saveAs: true);
     } else if (state.screen == Screen.effectEditor) {
       await di.effectManager.saveEffect(saveAs: true);
+    } else if (state.screen == Screen.audioSlicer) {
+      await di.audioSlicerManager.save(saveAs: true);
     }
   }
 
@@ -64,7 +79,10 @@ class HomeManager {
 
   void onClearEffect() => di.effectManager.clearEffect();
 
-  void setLocale(AppLocales locale) => holder.setLocale(locale);
+  void setLocale(AppLocales locale) {
+    holder.setLocale(locale);
+    di.settingsService.update(locale: locale);
+  }
 
   List<MenuFlyoutItem> _getFileMenuItems() {
     final ctx = deps.navigatorKey.currentContext!;
@@ -95,6 +113,9 @@ class HomeManager {
 
     if (state.screen == Screen.project) {
       return [openItem, saveItem, saveAsItem, exportItem, importItem, exitItem];
+    }
+    if (state.screen == Screen.audioSlicer) {
+      return [openItem, saveItem, saveAsItem, exitItem];
     }
     return [openItem, saveItem, saveAsItem, clearEffectItem, exitItem];
   }

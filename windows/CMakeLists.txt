@@ -1,6 +1,6 @@
 # Project-level configuration.
 cmake_minimum_required(VERSION 3.14)
-project(flutter_application_1 LANGUAGES CXX)
+project(flutter_application_1 LANGUAGES C CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
@@ -56,6 +56,10 @@ add_subdirectory("runner")
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
 include(flutter/generated_plugins.cmake)
+
+# Native audio core for the slicer screen (audio_core.c is compiled directly
+# into the runner so its C API is exported from the executable).
+target_link_libraries(${BINARY_NAME} PRIVATE miniaudio)
 
 
 # === Installation ===

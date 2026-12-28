@@ -87,5 +87,55 @@
                 "type": "String"
             }
         }
+    },
+
+    "audio_slicer": "Audio slicer",
+    "@audio_slicer": {},
+    "slicer_drop_hint": "Drop a WAV or MP3 file here",
+    "@slicer_drop_hint": {},
+    "slicer_razor": "Razor",
+    "@slicer_razor": {},
+    "slicer_listen": "Listen",
+    "@slicer_listen": {},
+    "slicer_snap": "Snap",
+    "@slicer_snap": {},
+    "slicer_snap_bar": "1",
+    "@slicer_snap_bar": {},
+    "slicer_snap_half": "1/2",
+    "@slicer_snap_half": {},
+    "slicer_snap_quarter": "1/4",
+    "@slicer_snap_quarter": {},
+    "slicer_snap_eighth": "1/8",
+    "@slicer_snap_eighth": {},
+    "slicer_snap_none": "None",
+    "@slicer_snap_none": {},
+    "slicer_bpm": "BPM",
+    "@slicer_bpm": {},
+    "slicer_tap": "Tap",
+    "@slicer_tap": {},
+    "slicer_stop": "Stop",
+    "@slicer_stop": {},
+    "slicer_undo_cut": "Undo cut",
+    "@slicer_undo_cut": {},
+    "slicer_no_file": "No audio file loaded",
+    "@slicer_no_file": {},
+    "slicer_samples": "samples",
+    "@slicer_samples": {},
+    "slicer_output_dir": "Output",
+    "@slicer_output_dir": {},
+    "slicer_output_not_set": "Output directory is not set",
+    "@slicer_output_not_set": {},
+    "slicer_pick_output_dir": "Select samples output directory",
+    "@slicer_pick_output_dir": {},
+    "slicer_unsupported_format": "Only WAV and MP3 files are supported",
+    "@slicer_unsupported_format": {},
+    "slicer_saved": "Saved {count} samples",
+    "@slicer_saved": {
+        "description": "Info bar after exporting samples",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
     }
 }

@@ -87,5 +87,55 @@
                 "type": "String"
             }
         }
+    },
+
+    "audio_slicer": "Нарезка аудио",
+    "@audio_slicer": {},
+    "slicer_drop_hint": "Перетащите файл WAV или MP3 сюда",
+    "@slicer_drop_hint": {},
+    "slicer_razor": "Бритва",
+    "@slicer_razor": {},
+    "slicer_listen": "Прослушать",
+    "@slicer_listen": {},
+    "slicer_snap": "Снаппинг",
+    "@slicer_snap": {},
+    "slicer_snap_bar": "1",
+    "@slicer_snap_bar": {},
+    "slicer_snap_half": "1/2",
+    "@slicer_snap_half": {},
+    "slicer_snap_quarter": "1/4",
+    "@slicer_snap_quarter": {},
+    "slicer_snap_eighth": "1/8",
+    "@slicer_snap_eighth": {},
+    "slicer_snap_none": "Без снаппинга",
+    "@slicer_snap_none": {},
+    "slicer_bpm": "BPM",
+    "@slicer_bpm": {},
+    "slicer_tap": "Тап",
+    "@slicer_tap": {},
+    "slicer_stop": "Стоп",
+    "@slicer_stop": {},
+    "slicer_undo_cut": "Отменить разрез",
+    "@slicer_undo_cut": {},
+    "slicer_no_file": "Аудиофайл не загружен",
+    "@slicer_no_file": {},
+    "slicer_samples": "сэмпл(ов)",
+    "@slicer_samples": {},
+    "slicer_output_dir": "Папка",
+    "@slicer_output_dir": {},
+    "slicer_output_not_set": "Папка сохранения не задана",
+    "@slicer_output_not_set": {},
+    "slicer_pick_output_dir": "Выберите папку для сохранения сэмплов",
+    "@slicer_pick_output_dir": {},
+    "slicer_unsupported_format": "Поддерживаются только файлы WAV и MP3",
+    "@slicer_unsupported_format": {},
+    "slicer_saved": "Сохранено сэмплов: {count}",
+    "@slicer_saved": {
+        "description": "Инфо-бар после экспорта сэмплов",
+        "placeholders": {
+            "count": {
+                "type": "int"
+            }
+        }
     }
 }

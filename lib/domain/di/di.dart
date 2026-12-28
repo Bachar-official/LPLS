@@ -1,6 +1,10 @@
 ﻿import 'package:material_ui/material_ui.dart';
 import 'package:lpls/constants/audio.dart';
 import 'package:lpls/domain/entiy/manager_deps.dart';
+import 'package:lpls/domain/service/settings_service.dart';
+import 'package:lpls/feature/audio_slicer/audio_slicer_file_manager.dart';
+import 'package:lpls/feature/audio_slicer/audio_slicer_holder.dart';
+import 'package:lpls/feature/audio_slicer/audio_slicer_manager.dart';
 import 'package:lpls/feature/effect_editor/effect_holder.dart';
 import 'package:lpls/feature/effect_editor/effect_manager.dart';
 import 'package:lpls/feature/home/home_holder.dart';
@@ -26,6 +30,11 @@ class DI {
   late final TrackHolder trackHolder;
   late final TrackManager trackManager;
 
+  late final AudioSlicerHolder audioSlicerHolder;
+  late final AudioSlicerManager audioSlicerManager;
+
+  late final SettingsService settingsService;
+
   final Logger logger = Logger();
   final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
   late final ManagerDeps deps;
@@ -35,6 +44,7 @@ class DI {
   DI() {
     audioEngine = minisound.Player();
     deps = (logger: logger, navigatorKey: navigatorKey);
+    settingsService = SettingsService();
 
     homeHolder = HomeHolder();
     homeManager = HomeManager(deps: deps, holder: homeHolder);
@@ -53,6 +63,16 @@ class DI {
       homeManager: homeManager,
     );
 
+    audioSlicerHolder = AudioSlicerHolder();
+    audioSlicerManager = AudioSlicerManager(
+      holder: audioSlicerHolder,
+      fileManager: AudioSlicerFileManager(settings: settingsService),
+      settings: settingsService,
+      deps: deps,
+      homeManager: homeManager,
+      audioEngine: audioEngine,
+    );
+
     projectHolder = ProjectHolder(engine: audioEngine);
     projectManager = ProjectManager(
       holder: projectHolder,
@@ -64,6 +84,11 @@ class DI {
   }
 
   Future<void> init() async {
+    await settingsService.load();
+    homeHolder.setTheme(settingsService.settings.theme);
+    homeHolder.setLocale(settingsService.settings.locale);
+    audioSlicerHolder.setBpm(settingsService.settings.bpm);
+
     await audioEngine.init(audioPeriodMs);
     await audioEngine.start();
     await projectManager.getDevices();

@@ -110,4 +110,70 @@ class AppLocalizationsRu extends AppLocalizations {
   String track_editor(String mode) {
     return 'Редактор трека ($mode)';
   }
+
+  @override
+  String get audio_slicer => 'Нарезка аудио';
+
+  @override
+  String get slicer_drop_hint => 'Перетащите файл WAV или MP3 сюда';
+
+  @override
+  String get slicer_razor => 'Бритва';
+
+  @override
+  String get slicer_listen => 'Прослушать';
+
+  @override
+  String get slicer_snap => 'Снаппинг';
+
+  @override
+  String get slicer_snap_bar => '1';
+
+  @override
+  String get slicer_snap_half => '1/2';
+
+  @override
+  String get slicer_snap_quarter => '1/4';
+
+  @override
+  String get slicer_snap_eighth => '1/8';
+
+  @override
+  String get slicer_snap_none => 'Без снаппинга';
+
+  @override
+  String get slicer_bpm => 'BPM';
+
+  @override
+  String get slicer_tap => 'Тап';
+
+  @override
+  String get slicer_stop => 'Стоп';
+
+  @override
+  String get slicer_undo_cut => 'Отменить разрез';
+
+  @override
+  String get slicer_no_file => 'Аудиофайл не загружен';
+
+  @override
+  String get slicer_samples => 'сэмпл(ов)';
+
+  @override
+  String get slicer_output_dir => 'Папка';
+
+  @override
+  String get slicer_output_not_set => 'Папка сохранения не задана';
+
+  @override
+  String get slicer_pick_output_dir => 'Выберите папку для сохранения сэмплов';
+
+  @override
+  String get slicer_unsupported_format =>
+      'Поддерживаются только файлы WAV и MP3';
+
+  @override
+  String slicer_saved(int count) {
+    return 'Сохранено сэмплов: $count';
+  }
 }
