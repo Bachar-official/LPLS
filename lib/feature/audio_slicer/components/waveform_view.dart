@@ -26,10 +26,17 @@ class WaveformView extends StatefulWidget {
 }
 
 class _WaveformViewState extends State<WaveformView> {
+  final FocusNode _focusNode = FocusNode(debugLabel: 'WaveformView');
   int _hoveredCut = -1;
   int? _hoveredInterval;
   Offset? _panStart;
   bool _isDragOver = false;
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
 
   AudioSlicerState get _state => widget.state;
   AudioSlicerManager get _manager => widget.manager;
@@ -90,6 +97,37 @@ class _WaveformViewState extends State<WaveformView> {
     }
   }
 
+  void _panByVisibleFraction(double fraction) {
+    final total = _state.totalFrames ?? 1;
+    final visible = total / _state.zoom;
+    final maxStart = total - visible;
+    if (maxStart <= 0) return;
+    final nextStart = _state.scroll * maxStart + visible * fraction;
+    _manager.setScroll(nextStart / maxStart);
+  }
+
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final shift = HardwareKeyboard.instance.isShiftPressed;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowLeft:
+        _panByVisibleFraction(shift ? -0.05 : -0.2);
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.arrowRight:
+        _panByVisibleFraction(shift ? 0.05 : 0.2);
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.arrowUp:
+        _manager.setZoom(_state.zoom * 1.25);
+        return KeyEventResult.handled;
+      case LogicalKeyboardKey.arrowDown:
+        _manager.setZoom(_state.zoom / 1.25);
+        return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
   void _setScrollForAnchor(int anchorFrame, double xFraction, double zoom) {
     final total = _state.totalFrames ?? 1;
     final visible = total / zoom;
@@ -147,92 +185,98 @@ class _WaveformViewState extends State<WaveformView> {
           _hoveredCut = -1;
           _hoveredInterval = null;
         }),
-        child: Listener(
-          onPointerDown: (event) {
-            if (!hasFile) return;
-            final size = context.size ?? Size.zero;
-            if (event.buttons == kPrimaryMouseButton) {
-              _onPrimary(event.localPosition, size);
-              _hoverAt(event.localPosition, size);
-            } else if (event.buttons == kSecondaryMouseButton) {
-              _onSecondary(event.localPosition, size);
-              _hoverAt(event.localPosition, size);
-            } else if (event.buttons == kMiddleMouseButton) {
-              _panStart = event.localPosition;
-            }
-          },
-          onPointerMove: (event) {
-            if (!hasFile) return;
-            final size = context.size ?? Size.zero;
-            if (event.buttons == kMiddleMouseButton && _panStart != null) {
-              final dx = event.localPosition.dx - _panStart!.dx;
-              _panStart = event.localPosition;
-              final zoom = _state.zoom;
-              if (zoom > 1) {
-                _manager.setScroll(
-                  _state.scroll - dx / (size.width * (zoom - 1)),
-                );
+        child: Focus(
+          focusNode: _focusNode,
+          onKeyEvent: _onKeyEvent,
+          child: Listener(
+            onPointerDown: (event) {
+              if (!hasFile) return;
+              _focusNode.requestFocus();
+              final size = context.size ?? Size.zero;
+              if (event.buttons == kPrimaryMouseButton) {
+                _onPrimary(event.localPosition, size);
+                _hoverAt(event.localPosition, size);
+              } else if (event.buttons == kSecondaryMouseButton) {
+                _onSecondary(event.localPosition, size);
+                _hoverAt(event.localPosition, size);
+              } else if (event.buttons == kMiddleMouseButton) {
+                _panStart = event.localPosition;
               }
-              return;
-            }
-            _hoverAt(event.localPosition, size);
-          },
-          onPointerUp: (_) => _panStart = null,
-          onPointerSignal: (event) {
-            if (!hasFile || event is! PointerScrollEvent) return;
-            final size = context.size ?? Size.zero;
-            if (size.width <= 0) return;
-            final xFraction =
-                (event.localPosition.dx / size.width).clamp(0.0, 1.0);
-            final range = _state.visibleRange();
-            final anchor =
-                range.start + xFraction * (range.end - range.start);
-
-            if (event.scrollDelta.dx.abs() > event.scrollDelta.dy.abs() ||
-                HardwareKeyboard.instance.isShiftPressed) {
-              final delta = event.scrollDelta.dx != 0
-                  ? event.scrollDelta.dx
-                  : event.scrollDelta.dy;
-              final zoom = _state.zoom;
-              if (zoom > 1) {
-                _manager.setScroll(
-                  _state.scroll + delta / (size.width * (zoom - 1)),
-                );
+            },
+            onPointerMove: (event) {
+              if (!hasFile) return;
+              final size = context.size ?? Size.zero;
+              if (event.buttons == kMiddleMouseButton && _panStart != null) {
+                final dx = event.localPosition.dx - _panStart!.dx;
+                _panStart = event.localPosition;
+                final zoom = _state.zoom;
+                if (zoom > 1) {
+                  _manager.setScroll(
+                    _state.scroll - dx / (size.width * (zoom - 1)),
+                  );
+                }
+                return;
               }
-              return;
-            }
+              _hoverAt(event.localPosition, size);
+            },
+            onPointerUp: (_) => _panStart = null,
+            onPointerSignal: (event) {
+              if (!hasFile || event is! PointerScrollEvent) return;
+              _focusNode.requestFocus();
+              final size = context.size ?? Size.zero;
+              if (size.width <= 0) return;
+              final xFraction =
+                  (event.localPosition.dx / size.width).clamp(0.0, 1.0);
+              final range = _state.visibleRange();
+              final anchor =
+                  range.start + xFraction * (range.end - range.start);
 
-            final factor = event.scrollDelta.dy > 0 ? 1 / 1.15 : 1.15;
-            final zoom = (_state.zoom * factor).clamp(1.0, 64.0);
-            _setScrollForAnchor(anchor.round(), xFraction, zoom);
-            _manager.setZoom(zoom);
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              border: _isDragOver
-                  ? Border.all(color: painterTheme.wave, width: 3)
-                  : null,
+              if (event.scrollDelta.dx.abs() > event.scrollDelta.dy.abs() ||
+                  HardwareKeyboard.instance.isShiftPressed) {
+                final delta = event.scrollDelta.dx != 0
+                    ? event.scrollDelta.dx
+                    : event.scrollDelta.dy;
+                final zoom = _state.zoom;
+                if (zoom > 1) {
+                  _manager.setScroll(
+                    _state.scroll + delta / (size.width * (zoom - 1)),
+                  );
+                }
+                return;
+              }
+
+              final factor = event.scrollDelta.dy > 0 ? 1 / 1.15 : 1.15;
+              final zoom = (_state.zoom * factor).clamp(1.0, 64.0);
+              _setScrollForAnchor(anchor.round(), xFraction, zoom);
+              _manager.setZoom(zoom);
+            },
+            child: Container(
+              decoration: BoxDecoration(
+                border: _isDragOver
+                    ? Border.all(color: painterTheme.wave, width: 3)
+                    : null,
+              ),
+              child: hasFile
+                  ? CustomPaint(
+                    painter: WaveformPainter(
+                      state: _state,
+                      theme: painterTheme,
+                      hoveredCutIndex: _hoveredCut,
+                      hoveredInterval: _hoveredInterval,
+                    ),
+                    size: Size.infinite,
+                  )
+                  : Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 12,
+                      children: [
+                        Icon(FluentIcons.music_note, size: 48),
+                        Text(locale.slicer_drop_hint),
+                      ],
+                    ),
+                  ),
             ),
-            child: hasFile
-                ? CustomPaint(
-                  painter: WaveformPainter(
-                    state: _state,
-                    theme: painterTheme,
-                    hoveredCutIndex: _hoveredCut,
-                    hoveredInterval: _hoveredInterval,
-                  ),
-                  size: Size.infinite,
-                )
-                : Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 12,
-                    children: [
-                      Icon(FluentIcons.music_note, size: 48),
-                      Text(locale.slicer_drop_hint),
-                    ],
-                  ),
-                ),
           ),
         ),
       ),

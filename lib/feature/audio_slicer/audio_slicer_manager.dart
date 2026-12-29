@@ -36,6 +36,7 @@ class AudioSlicerManager {
   AudioDecoder? _decoder;
   minisound.LoadedSound? _previewSound;
   Timer? _previewTimer;
+  Timer? _volumeSaveTimer;
   File? _previewFile;
 
   AudioSlicerManager({
@@ -173,7 +174,7 @@ class AudioSlicerManager {
   void setBpm(double bpm) {
     final clamped = bpm.clamp(20.0, 400.0);
     holder.setBpm(clamped);
-    settings.update(bpm: clamped);
+    unawaited(settings.update(bpm: clamped));
   }
 
   void tapBpm() {
@@ -184,6 +185,29 @@ class AudioSlicerManager {
   void setZoom(double zoom) => holder.setZoom(zoom.clamp(1.0, 64.0));
 
   void setScroll(double scroll) => holder.setScroll(scroll.clamp(0.0, 1.0));
+
+  double _volumeBeforeMute = 1;
+
+  void setVolume(double volume) {
+    final clamped = volume.clamp(0.0, 1.0);
+    if (clamped > 0) _volumeBeforeMute = clamped;
+    holder.setVolume(clamped);
+    final sound = _previewSound;
+    if (sound != null) sound.volume = clamped;
+    _volumeSaveTimer?.cancel();
+    _volumeSaveTimer = Timer(const Duration(milliseconds: 300), () {
+      unawaited(settings.update(volume: clamped));
+    });
+  }
+
+  void toggleMute() {
+    if (state.volume > 0.001) {
+      _volumeBeforeMute = state.volume;
+      setVolume(0);
+    } else {
+      setVolume(_volumeBeforeMute > 0 ? _volumeBeforeMute : 1);
+    }
+  }
 
   /// Previews [intervalIndex] by exporting it to a temporary WAV and playing
   /// it through minisound, so the preview matches the saved sample exactly.
@@ -217,7 +241,7 @@ class AudioSlicerManager {
 
       final sound = await audioEngine.loadSoundFile(temp.path);
       _previewSound = sound;
-      sound.volume = 1.0;
+      sound.volume = state.volume;
       holder.setPlaying(interval: intervalIndex, frame: start);
       sound.play();
 

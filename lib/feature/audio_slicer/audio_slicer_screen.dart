@@ -116,24 +116,69 @@ class AudioSlicerScreen extends ConsumerWidget {
                     onPressed: manager.undoLastCut,
                     child: Text(locale.slicer_undo_cut),
                   ),
-                if (file != null && state.peaks != null) ...[
-                  IconButton(
-                    icon: Icon(FluentIcons.remove, size: 16),
-                    onPressed: () => manager.setZoom(state.zoom / 1.25),
+                Tooltip(
+                  message: locale.slicer_volume,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      IconButton(
+                        icon: Icon(_volumeIcon(state.volume), size: 18),
+                        onPressed: manager.toggleMute,
+                      ),
+                      SizedBox(
+                        width: 90,
+                        child: Slider(
+                          value: state.volume,
+                          min: 0,
+                          max: 1,
+                          onChanged: manager.setVolume,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 38,
+                        child: Text('${(state.volume * 100).round()}%'),
+                      ),
+                    ],
                   ),
-                  SizedBox(
-                    width: 110,
-                    child: Slider(
-                      value: state.zoom,
-                      min: 1,
-                      max: 16,
-                      onChanged: manager.setZoom,
+                ),
+                if (file != null && state.peaks != null) ...[
+                  Tooltip(
+                    message: locale.slicer_zoom,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 4,
+                      children: [
+                        IconButton(
+                          icon: Icon(FluentIcons.remove, size: 16),
+                          onPressed: () => manager.setZoom(state.zoom / 1.5),
+                        ),
+                        SizedBox(
+                          width: 110,
+                          child: Slider(
+                            value: state.zoom,
+                            min: 1,
+                            max: 64,
+                            onChanged: manager.setZoom,
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(FluentIcons.add, size: 16),
+                          onPressed: () => manager.setZoom(state.zoom * 1.5),
+                        ),
+                      ],
                     ),
                   ),
-                  IconButton(
-                    icon: Icon(FluentIcons.add, size: 16),
-                    onPressed: () => manager.setZoom(state.zoom * 1.25),
-                  ),
+                  if (state.zoom > 1.01)
+                    Button(
+                      onPressed: () {
+                        manager.setZoom(1);
+                        manager.setScroll(0);
+                      },
+                      child: Text(
+                        '${state.zoom.toStringAsFixed(1)}x',
+                      ),
+                    ),
                 ],
               ],
             ),
@@ -152,18 +197,64 @@ class AudioSlicerScreen extends ConsumerWidget {
                     child: WaveformView(state: state, manager: manager),
                   ),
             ),
+            if (file != null && state.zoom > 1.01) ...[
+              const SizedBox(height: 6),
+              Row(
+                spacing: 8,
+                children: [
+                  IconButton(
+                    icon: Icon(FluentIcons.chevron_left, size: 16),
+                    onPressed: () => manager.setScroll(
+                      state.scroll - 0.2 / (state.zoom - 1),
+                    ),
+                  ),
+                  Expanded(
+                    child: Slider(
+                      value: state.scroll,
+                      min: 0,
+                      max: 1,
+                      onChanged: manager.setScroll,
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(FluentIcons.chevron_right, size: 16),
+                    onPressed: () => manager.setScroll(
+                      state.scroll + 0.2 / (state.zoom - 1),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 8),
             Row(
               spacing: 12,
               children: [
-                Text(
-                  file == null
-                      ? locale.slicer_no_file
-                      : '${FileUtils.getBaseName(file)} · '
-                          '${_formatDuration(state.durationSeconds)} · '
-                          '${state.cuts.length + 1} ${locale.slicer_samples}',
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        file == null
+                            ? locale.slicer_no_file
+                            : '${FileUtils.getBaseName(file)} · '
+                                '${_formatDuration(state.durationSeconds)} · '
+                                '${state.cuts.length + 1} ${locale.slicer_samples}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        locale.slicer_nav_hint,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: FluentTheme.of(
+                            context,
+                          ).typography.caption?.color,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-                const Spacer(),
                 Text(
                   manager.fileManager.configuredOutputDir == null
                       ? locale.slicer_output_not_set
@@ -177,6 +268,13 @@ class AudioSlicerScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  IconData _volumeIcon(double volume) {
+    if (volume <= 0.001) return FluentIcons.volume_disabled;
+    if (volume < 0.34) return FluentIcons.volume0;
+    if (volume < 0.67) return FluentIcons.volume1;
+    return FluentIcons.volume2;
   }
 
   String _formatDuration(double seconds) {

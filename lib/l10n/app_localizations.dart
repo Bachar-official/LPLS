@@ -399,6 +399,24 @@ abstract class AppLocalizations {
   /// **'Select samples output directory'**
   String get slicer_pick_output_dir;
 
+  /// No description provided for @slicer_volume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get slicer_volume;
+
+  /// No description provided for @slicer_zoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom'**
+  String get slicer_zoom;
+
+  /// No description provided for @slicer_nav_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'LMB: cut · RMB: remove cut · Wheel: zoom · Shift+Wheel or MMB drag: scroll'**
+  String get slicer_nav_hint;
+
   /// No description provided for @slicer_unsupported_format.
   ///
   /// In en, this message translates to:

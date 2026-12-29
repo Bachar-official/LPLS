@@ -14,6 +14,8 @@ class AudioSlicerState {
   final double zoom;
   /// Normalized horizontal scroll in [0, 1].
   final double scroll;
+  /// Preview volume in [0, 1].
+  final double volume;
   /// Index into [intervals] currently being previewed.
   final int? playingInterval;
   /// Absolute playhead position in frames while previewing.
@@ -29,6 +31,7 @@ class AudioSlicerState {
     this.bpm = 120,
     this.zoom = 1,
     this.scroll = 0,
+    this.volume = 1,
     this.playingInterval,
     this.playheadFrame,
     this.isLoading = false,
@@ -78,6 +81,7 @@ class AudioSlicerState {
     double? bpm,
     double? zoom,
     double? scroll,
+    double? volume,
     int? playingInterval,
     bool clearPlayingInterval = false,
     int? playheadFrame,
@@ -93,6 +97,7 @@ class AudioSlicerState {
         bpm: bpm ?? this.bpm,
         zoom: zoom ?? this.zoom,
         scroll: scroll ?? this.scroll,
+        volume: volume ?? this.volume,
         playingInterval: clearPlayingInterval
             ? null
             : playingInterval ?? this.playingInterval,

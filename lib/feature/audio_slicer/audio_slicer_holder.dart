@@ -47,6 +47,9 @@ class AudioSlicerHolder extends StateNotifier<AudioSlicerState> {
 
   void setScroll(double scroll) => state = state.copyWith(scroll: scroll);
 
+  void setVolume(double volume) =>
+      state = state.copyWith(volume: volume.clamp(0.0, 1.0));
+
   void setPlaying({required int interval, required int frame}) => state =
       state.copyWith(playingInterval: interval, playheadFrame: frame);
 

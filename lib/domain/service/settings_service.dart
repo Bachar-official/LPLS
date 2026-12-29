@@ -12,12 +12,14 @@ import 'package:path_provider/path_provider.dart';
 class AppSettings {
   final String? samplesOutputDir;
   final double bpm;
+  final double volume;
   final ThemeMode theme;
   final AppLocales locale;
 
   const AppSettings({
     this.samplesOutputDir,
     this.bpm = 120,
+    this.volume = 1,
     this.theme = ThemeMode.system,
     this.locale = AppLocales.en,
   });
@@ -26,6 +28,7 @@ class AppSettings {
     String? samplesOutputDir,
     bool clearSamplesOutputDir = false,
     double? bpm,
+    double? volume,
     ThemeMode? theme,
     AppLocales? locale,
   }) =>
@@ -34,6 +37,7 @@ class AppSettings {
             ? null
             : samplesOutputDir ?? this.samplesOutputDir,
         bpm: bpm ?? this.bpm,
+        volume: volume ?? this.volume,
         theme: theme ?? this.theme,
         locale: locale ?? this.locale,
       );
@@ -43,6 +47,7 @@ class SettingsService {
   static const fileName = 'settings.cfg';
   static const keySamplesOutputDir = 'samplesOutputDir';
   static const keyBpm = 'bpm';
+  static const keyVolume = 'volume';
   static const keyTheme = 'theme';
   static const keyLocale = 'locale';
 
@@ -69,12 +74,16 @@ class SettingsService {
       if (eq <= 0) continue;
       final key = line.substring(0, eq).trim();
       final value = line.substring(eq + 1).trim();
-      if (key == keyBpm && double.tryParse(value) == null) continue;
+      if ((key == keyBpm || key == keyVolume) &&
+          double.tryParse(value) == null) {
+        continue;
+      }
       values[key] = value;
     }
 
     final dirValue = values[keySamplesOutputDir];
     final bpmValue = double.tryParse(values[keyBpm] ?? '');
+    final volumeValue = double.tryParse(values[keyVolume] ?? '');
     final themeValue = values[keyTheme];
     final localeValue = values[keyLocale];
 
@@ -84,6 +93,9 @@ class SettingsService {
       bpm: bpmValue != null && bpmValue >= 20 && bpmValue <= 400
           ? bpmValue
           : 120,
+      volume: volumeValue != null && volumeValue >= 0 && volumeValue <= 1
+          ? volumeValue
+          : 1,
       theme: switch (themeValue) {
         'light' => ThemeMode.light,
         'dark' => ThemeMode.dark,
@@ -102,6 +114,7 @@ class SettingsService {
     String? samplesOutputDir,
     bool clearSamplesOutputDir = false,
     double? bpm,
+    double? volume,
     ThemeMode? theme,
     AppLocales? locale,
   }) async {
@@ -109,6 +122,7 @@ class SettingsService {
       samplesOutputDir: samplesOutputDir,
       clearSamplesOutputDir: clearSamplesOutputDir,
       bpm: bpm,
+      volume: volume,
       theme: theme,
       locale: locale,
     );
@@ -128,6 +142,7 @@ class SettingsService {
     final buffer = StringBuffer()
       ..writeln('# LPLS settings')
       ..writeln('$keyBpm=${s.bpm.toStringAsFixed(2)}')
+      ..writeln('$keyVolume=${s.volume.toStringAsFixed(2)}')
       ..writeln('$keyTheme=$themeName')
       ..writeln('$keyLocale=${s.locale.name}');
     if (s.samplesOutputDir != null) {

@@ -169,6 +169,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get slicer_pick_output_dir => 'Select samples output directory';
 
   @override
+  String get slicer_volume => 'Volume';
+
+  @override
+  String get slicer_zoom => 'Zoom';
+
+  @override
+  String get slicer_nav_hint =>
+      'LMB: cut · RMB: remove cut · Wheel: zoom · Shift+Wheel or MMB drag: scroll';
+
+  @override
   String get slicer_unsupported_format =>
       'Only WAV and MP3 files are supported';
 

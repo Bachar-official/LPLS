@@ -88,6 +88,7 @@ class DI {
     homeHolder.setTheme(settingsService.settings.theme);
     homeHolder.setLocale(settingsService.settings.locale);
     audioSlicerHolder.setBpm(settingsService.settings.bpm);
+    audioSlicerHolder.setVolume(settingsService.settings.volume);
 
     await audioEngine.init(audioPeriodMs);
     await audioEngine.start();

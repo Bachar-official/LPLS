@@ -169,6 +169,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get slicer_pick_output_dir => 'Выберите папку для сохранения сэмплов';
 
   @override
+  String get slicer_volume => 'Громкость';
+
+  @override
+  String get slicer_zoom => 'Масштаб';
+
+  @override
+  String get slicer_nav_hint =>
+      'ЛКМ: разрез · ПКМ: удалить разрез · Колесо: масштаб · Shift+колесо или СКМ: прокрутка';
+
+  @override
   String get slicer_unsupported_format =>
       'Поддерживаются только файлы WAV и MP3';
 
