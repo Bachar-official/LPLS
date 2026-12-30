@@ -87,7 +87,7 @@ class ProjectScreen extends ConsumerWidget {
           ),
           content: LayoutBuilder(
             builder: (context, constraints) {
-              final size = constraints.maxHeight - 16;
+              final size = (constraints.maxHeight - 16).clamp(0.0, double.infinity);
               return Padding(
                 padding: const EdgeInsets.all(8.0),
                 child: Center(

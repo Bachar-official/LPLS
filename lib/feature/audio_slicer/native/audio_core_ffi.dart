@@ -64,7 +64,7 @@ class AudioDecoder {
   );
 
   final Pointer<Void> _handle;
-  final int totalFrames;
+  int totalFrames;
   final int sampleRate;
 
   AudioDecoder._(this._handle, this.totalFrames, this.sampleRate);
@@ -103,7 +103,8 @@ class AudioDecoder {
     final framesRead = malloc<Uint64>();
     try {
       final result = _read(_handle, out, frameCount, framesRead);
-      if (result != 0) {
+      // MA_AT_END (-17) means end-of-stream, which is a normal short read.
+      if (result != 0 && result != -17) {
         throw AudioCoreException('Failed to read PCM frames', result);
       }
       return framesRead.value;
@@ -187,6 +188,7 @@ class PeakPyramid {
     final mins = Float32List(bucketCount);
     final maxs = Float32List(bucketCount);
 
+    var decodedFrames = 0;
     final buffer = malloc<Int16>(chunkFrames);
     try {
       final view = buffer.cast<Int16>().asTypedList(chunkFrames);
@@ -207,12 +209,21 @@ class PeakPyramid {
         }
         frame += read;
       }
+      decodedFrames = frame;
     } finally {
       malloc.free(buffer);
     }
 
+    // MP3 length metadata can overestimate the actual decodable frames;
+    // keep the decoder and waveform in sync with what was really decoded.
+    decoder.totalFrames = decodedFrames;
+    final usedBuckets = (decodedFrames + baseStep - 1) ~/ baseStep;
     final levels = <PeakLevel>[
-      PeakLevel(stepFrames: baseStep, mins: mins, maxs: maxs),
+      PeakLevel(
+        stepFrames: baseStep,
+        mins: Float32List.sublistView(mins, 0, usedBuckets),
+        maxs: Float32List.sublistView(maxs, 0, usedBuckets),
+      ),
     ];
     while (levels.last.bucketCount > 1024) {
       final prev = levels.last;
@@ -240,7 +251,7 @@ class PeakPyramid {
 
     return PeakPyramid(
       levels: levels.reversed.toList(),
-      totalFrames: decoder.totalFrames,
+      totalFrames: decodedFrames,
       sampleRate: decoder.sampleRate,
     );
   }

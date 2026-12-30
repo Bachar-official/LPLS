@@ -75,7 +75,8 @@ class AudioSlicerScreen extends ConsumerWidget {
                 ),
                 Text(locale.slicer_snap),
                 SizedBox(
-                  width: 110,
+                  // Russian "Без снаппинга" is wider than the numeric labels.
+                  width: 160,
                   child: ComboBox<SnapMode>(
                     value: state.snapMode,
                     onChanged: (value) {

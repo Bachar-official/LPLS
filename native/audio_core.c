@@ -119,9 +119,13 @@ LPLS_EXPORT int32_t lpls_audio_read(
 ) {
     lpls_decoder_handle* handle = (lpls_decoder_handle*)ptr;
     if (handle == NULL || out == NULL || frames_read == NULL) return MA_INVALID_ARGS;
-    return (int32_t)ma_decoder_read_pcm_frames(
+    ma_result result = ma_decoder_read_pcm_frames(
         &handle->decoder, out, frame_count, frames_read
     );
+    // MP3 length estimates (especially VBR) can be slightly larger than the
+    // number of decodable frames. Treat end-of-stream as a normal short read.
+    if (result == MA_AT_END) return MA_SUCCESS;
+    return (int32_t)result;
 }
 
 LPLS_EXPORT int32_t lpls_audio_seek(void* ptr, uint64_t frame) {
@@ -171,6 +175,7 @@ LPLS_EXPORT int32_t lpls_audio_export(
         uint64_t written = 0;
 
         result = ma_decoder_read_pcm_frames(&handle->decoder, buffer, to_read, &read);
+        if (result == MA_AT_END) result = MA_SUCCESS;
         if (result != MA_SUCCESS) break;
         if (read == 0) break;
 

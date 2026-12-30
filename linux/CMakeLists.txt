@@ -77,6 +77,7 @@ include(flutter/generated_plugins.cmake)
 # Native audio core for the slicer screen (audio_core.c is compiled directly
 # into the runner so its C API is exported from the executable).
 target_link_libraries(${BINARY_NAME} PRIVATE miniaudio)
+target_link_options(${BINARY_NAME} PRIVATE -Wl,--export-dynamic)
 
 
 # === Installation ===
