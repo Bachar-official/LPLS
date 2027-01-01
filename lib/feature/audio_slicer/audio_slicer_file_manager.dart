@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:lpls/domain/service/settings_service.dart';
+import 'package:lpls/feature/audio_slicer/audio_slicer_state.dart';
 import 'package:lpls/feature/audio_slicer/native/audio_core_ffi.dart';
 import 'package:lpls/utils/file_utils.dart';
 import 'package:path/path.dart' as p;
@@ -51,12 +52,12 @@ class AudioSlicerFileManager {
     return picked;
   }
 
-  /// Exports every interval into a separate WAV file in [outputDir].
+  /// Exports every range into a separate WAV file in [outputDir].
   /// Returns the list of created paths.
   Future<List<String>> exportSlices({
     required AudioDecoder decoder,
     required String sourcePath,
-    required List<int> intervals,
+    required List<SampleRange> ranges,
     required String outputDir,
   }) async {
     final out = Directory(outputDir);
@@ -69,12 +70,12 @@ class AudioSlicerFileManager {
     final saved = <String>[];
     final usedNames = <String>{};
 
-    for (var i = 0; i < intervals.length - 1; i++) {
-      final start = intervals[i];
-      final length = intervals[i + 1] - start;
+    for (final range in ranges) {
+      final start = range.start;
+      final length = range.end - start;
       if (length <= 0) continue;
 
-      final path = _nextAvailablePath(out, stem, i + 1, usedNames);
+      final path = _nextAvailablePath(out, stem, saved.length + 1, usedNames);
       try {
         decoder.export(start, length, path);
       } catch (_) {

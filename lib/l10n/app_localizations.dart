@@ -306,6 +306,12 @@ abstract class AppLocalizations {
   /// **'Listen'**
   String get slicer_listen;
 
+  /// No description provided for @slicer_delete_tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get slicer_delete_tool;
+
   /// No description provided for @slicer_snap.
   ///
   /// In en, this message translates to:
@@ -353,6 +359,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap'**
   String get slicer_tap;
+
+  /// No description provided for @slicer_tap_beats.
+  ///
+  /// In en, this message translates to:
+  /// **'Beats'**
+  String get slicer_tap_beats;
+
+  /// No description provided for @slicer_tap_bars.
+  ///
+  /// In en, this message translates to:
+  /// **'Bars'**
+  String get slicer_tap_bars;
+
+  /// No description provided for @slicer_tap_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap in time with the selected unit (beats = quarter notes, bars = full 4/4 bars). Press 2–8 times.'**
+  String get slicer_tap_hint;
 
   /// No description provided for @slicer_stop.
   ///
@@ -413,6 +437,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'LMB: cut · RMB: remove cut · Wheel: zoom · Shift+Wheel or MMB drag: scroll'**
   String get slicer_nav_hint;
+
+  /// No description provided for @slicer_listen_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'LMB: play sample · RMB: stop · Del: remove/restore sample · Wheel: zoom'**
+  String get slicer_listen_hint;
+
+  /// No description provided for @slicer_delete_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'LMB: remove/restore sample (marked with hatching) · Wheel: zoom · Shift+Wheel: scroll'**
+  String get slicer_delete_hint;
+
+  /// No description provided for @slicer_restore_samples.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore removed'**
+  String get slicer_restore_samples;
+
+  /// No description provided for @slicer_all_excluded.
+  ///
+  /// In en, this message translates to:
+  /// **'All samples are removed. Restore at least one sample to export.'**
+  String get slicer_all_excluded;
 
   /// No description provided for @slicer_unsupported_format.
   ///

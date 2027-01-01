@@ -1,1 +1,1 @@
-enum SlicerTool { razor, listen }
+enum SlicerTool { razor, listen, delete }

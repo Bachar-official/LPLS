@@ -80,6 +80,7 @@ class AudioSlicerManager {
     }
 
     stopPreview();
+    tapTempo.reset();
     holder.setLoading(true);
     try {
       // Yield one frame so the progress indicator can paint before decoding.
@@ -178,9 +179,25 @@ class AudioSlicerManager {
   }
 
   void tapBpm() {
-    final bpm = tapTempo.tap();
-    if (bpm != null) setBpm(bpm);
+    final raw = tapTempo.tap();
+    if (raw == null) return;
+    // In bar mode one tap spans a full 4/4 bar (4 quarter-note beats).
+    final bpm = state.tapByBars ? raw * 4 : raw;
+    setBpm(bpm.roundToDouble());
   }
+
+  void setTapByBars(bool value) => holder.setTapByBars(value);
+
+  void toggleIntervalExcluded(int index) {
+    if (state.totalFrames == null) return;
+    holder.toggleIntervalExcluded(index);
+    if (state.isIntervalExcluded(index) &&
+        state.playingInterval == index) {
+      stopPreview();
+    }
+  }
+
+  void restoreExcludedSamples() => holder.clearExcluded();
 
   void setZoom(double zoom) => holder.setZoom(zoom.clamp(1.0, 64.0));
 
@@ -216,7 +233,8 @@ class AudioSlicerManager {
     final intervals = state.intervals;
     if (decoder == null ||
         intervalIndex < 0 ||
-        intervalIndex >= intervals.length - 1) {
+        intervalIndex >= intervals.length - 1 ||
+        state.isIntervalExcluded(intervalIndex)) {
       return;
     }
     if (state.playingInterval == intervalIndex) {
@@ -295,6 +313,16 @@ class AudioSlicerManager {
       return;
     }
 
+    final ranges = state.exportRanges;
+    if (ranges.isEmpty) {
+      warning(
+        deps,
+        'All samples excluded from export',
+        scaffoldMessage: _locale.slicer_all_excluded,
+      );
+      return;
+    }
+
     final dir = await fileManager.resolveOutputDir(
       saveAs: saveAs,
       dialogTitle: _locale.slicer_pick_output_dir,
@@ -311,7 +339,7 @@ class AudioSlicerManager {
       final paths = await fileManager.exportSlices(
         decoder: decoder,
         sourcePath: filePath,
-        intervals: state.intervals,
+        ranges: ranges,
         outputDir: dir,
       );
       debug(deps, 'Saved ${paths.length} samples to $dir');

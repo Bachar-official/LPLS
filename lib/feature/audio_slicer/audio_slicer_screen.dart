@@ -73,6 +73,18 @@ class AudioSlicerScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
+                ToggleButton(
+                  checked: state.tool == SlicerTool.delete,
+                  onChanged: (_) => manager.setTool(SlicerTool.delete),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      Icon(FluentIcons.delete, size: 16),
+                      Text(locale.slicer_delete_tool),
+                    ],
+                  ),
+                ),
                 Text(locale.slicer_snap),
                 SizedBox(
                   // Russian "Без снаппинга" is wider than the numeric labels.
@@ -93,7 +105,7 @@ class AudioSlicerScreen extends ConsumerWidget {
                 ),
                 Text(locale.slicer_bpm),
                 SizedBox(
-                  width: 90,
+                  width: 104,
                   child: NumberBox<double>(
                     value: state.bpm,
                     onChanged: (value) {
@@ -101,11 +113,40 @@ class AudioSlicerScreen extends ConsumerWidget {
                     },
                     min: 20,
                     max: 400,
+                    clearButton: false,
                   ),
                 ),
-                Button(
-                  onPressed: manager.tapBpm,
-                  child: Text(locale.slicer_tap),
+                Tooltip(
+                  message: locale.slicer_tap_hint,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      SizedBox(
+                        width: 96,
+                        child: ComboBox<bool>(
+                          value: state.tapByBars,
+                          onChanged: (value) {
+                            if (value != null) manager.setTapByBars(value);
+                          },
+                          items: [
+                            ComboBoxItem<bool>(
+                              value: false,
+                              child: Text(locale.slicer_tap_beats),
+                            ),
+                            ComboBoxItem<bool>(
+                              value: true,
+                              child: Text(locale.slicer_tap_bars),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Button(
+                        onPressed: manager.tapBpm,
+                        child: Text(locale.slicer_tap),
+                      ),
+                    ],
+                  ),
                 ),
                 if (state.playingInterval != null)
                   Button(
@@ -116,6 +157,11 @@ class AudioSlicerScreen extends ConsumerWidget {
                   Button(
                     onPressed: manager.undoLastCut,
                     child: Text(locale.slicer_undo_cut),
+                  ),
+                if (state.excludedSampleCount > 0)
+                  Button(
+                    onPressed: manager.restoreExcludedSamples,
+                    child: Text(locale.slicer_restore_samples),
                   ),
                 Tooltip(
                   message: locale.slicer_volume,
@@ -240,11 +286,12 @@ class AudioSlicerScreen extends ConsumerWidget {
                             ? locale.slicer_no_file
                             : '${FileUtils.getBaseName(file)} · '
                                 '${_formatDuration(state.durationSeconds)} · '
-                                '${state.cuts.length + 1} ${locale.slicer_samples}',
+                                '${state.excludedSampleCount > 0 ? '${state.activeSampleCount}/${state.totalSampleCount}' : '${state.totalSampleCount}'} '
+                                '${locale.slicer_samples}',
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        locale.slicer_nav_hint,
+                        _toolHint(locale, state.tool),
                         style: TextStyle(
                           fontSize: 11,
                           color: FluentTheme.of(
@@ -270,6 +317,13 @@ class AudioSlicerScreen extends ConsumerWidget {
       ),
     );
   }
+
+  String _toolHint(AppLocalizations locale, SlicerTool tool) =>
+      switch (tool) {
+        SlicerTool.razor => locale.slicer_nav_hint,
+        SlicerTool.listen => locale.slicer_listen_hint,
+        SlicerTool.delete => locale.slicer_delete_hint,
+      };
 
   IconData _volumeIcon(double volume) {
     if (volume <= 0.001) return FluentIcons.volume_disabled;

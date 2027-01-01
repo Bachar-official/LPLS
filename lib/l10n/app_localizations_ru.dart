@@ -124,6 +124,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get slicer_listen => 'Прослушать';
 
   @override
+  String get slicer_delete_tool => 'Удалить';
+
+  @override
   String get slicer_snap => 'Снаппинг';
 
   @override
@@ -146,6 +149,16 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get slicer_tap => 'Тап';
+
+  @override
+  String get slicer_tap_beats => 'Доли';
+
+  @override
+  String get slicer_tap_bars => 'Такты';
+
+  @override
+  String get slicer_tap_hint =>
+      'Нажимайте в темпе выбранной единицы (доли — четверти, такты — полные такты 4/4). Нажмите 2–8 раз подряд.';
 
   @override
   String get slicer_stop => 'Стоп';
@@ -177,6 +190,21 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get slicer_nav_hint =>
       'ЛКМ: разрез · ПКМ: удалить разрез · Колесо: масштаб · Shift+колесо или СКМ: прокрутка';
+
+  @override
+  String get slicer_listen_hint =>
+      'ЛКМ: слушать сэмпл · ПКМ: стоп · Del: удалить/вернуть сэмпл · Колесо: масштаб';
+
+  @override
+  String get slicer_delete_hint =>
+      'ЛКМ: удалить/вернуть сэмпл (отмечены штриховкой) · Колесо: масштаб · Shift+колесо: прокрутка';
+
+  @override
+  String get slicer_restore_samples => 'Вернуть удалённые';
+
+  @override
+  String get slicer_all_excluded =>
+      'Все сэмплы удалены. Верните хотя бы один сэмпл для сохранения.';
 
   @override
   String get slicer_unsupported_format =>

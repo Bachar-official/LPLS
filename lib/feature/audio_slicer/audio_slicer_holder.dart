@@ -15,6 +15,7 @@ class AudioSlicerHolder extends StateNotifier<AudioSlicerState> {
       filePath: path,
       peaks: peaks,
       cuts: const [],
+      excludedStarts: const {},
       zoom: 1,
       scroll: 0,
       clearPlayingInterval: true,
@@ -27,6 +28,7 @@ class AudioSlicerHolder extends StateNotifier<AudioSlicerState> {
       clearFilePath: true,
       clearPeaks: true,
       cuts: const [],
+      excludedStarts: const {},
       zoom: 1,
       scroll: 0,
       clearPlayingInterval: true,
@@ -35,6 +37,19 @@ class AudioSlicerHolder extends StateNotifier<AudioSlicerState> {
   }
 
   void setCuts(List<int> cuts) => state = state.copyWith(cuts: cuts);
+
+  void toggleIntervalExcluded(int index) {
+    final list = state.intervals;
+    if (index < 0 || index >= list.length - 1) return;
+    final start = list[index];
+    final next = {...state.excludedStarts};
+    if (!next.add(start)) next.remove(start);
+    state = state.copyWith(excludedStarts: next);
+  }
+
+  void clearExcluded() => state = state.copyWith(excludedStarts: const {});
+
+  void setTapByBars(bool value) => state = state.copyWith(tapByBars: value);
 
   void setTool(SlicerTool tool) => state = state.copyWith(tool: tool);
 

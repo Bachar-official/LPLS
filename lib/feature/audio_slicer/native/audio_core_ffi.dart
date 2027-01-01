@@ -1,4 +1,5 @@
 import 'dart:ffi';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
@@ -140,25 +141,29 @@ class AudioDecoder {
   void dispose() => _close(_handle);
 }
 
-/// One level of a min/max envelope pyramid.
+/// One level of a peak/RMS envelope pyramid.
 class PeakLevel {
   /// Number of source frames represented by each bucket.
   final int stepFrames;
   final Float32List mins;
   final Float32List maxs;
 
+  /// Root-mean-square loudness per bucket (optional for synthetic tests).
+  final Float32List? rms;
+
   const PeakLevel({
     required this.stepFrames,
     required this.mins,
     required this.maxs,
+    this.rms,
   });
 
   int get bucketCount => mins.length;
 }
 
-/// Multi-resolution min/max envelope for one decoded file.
+/// Multi-resolution peak + RMS envelope for one decoded file.
 class PeakPyramid {
-  /// Levels ordered from coarsest to finest.
+  /// Levels ordered from coarsest to finest (`stepFrames` descending).
   final List<PeakLevel> levels;
   final int totalFrames;
   final int sampleRate;
@@ -169,24 +174,29 @@ class PeakPyramid {
     required this.sampleRate,
   });
 
-  /// Returns the finest level with at most [maxBuckets] buckets, or the
-  /// coarsest level if none qualifies.
-  PeakLevel levelFor(int maxBuckets) {
-    for (final level in levels) {
-      if (level.bucketCount <= maxBuckets) return level;
+  /// Returns the level with the largest [PeakLevel.stepFrames] that still
+  /// does not exceed [maxStepFrames], or the finest available level if all
+  /// levels are coarser. `levels` is ordered coarsest to finest.
+  PeakLevel levelForStep(double maxStepFrames) {
+    var chosen = levels.last;
+    for (final level in levels.reversed) {
+      if (level.stepFrames > maxStepFrames) break;
+      chosen = level;
     }
-    return levels.first;
+    return chosen;
   }
 
-  /// Builds the pyramid in a single decoding pass.
+  /// Builds the pyramid in a single decoding pass. Base resolution is 16
+  /// frames (~0.36 ms at 44.1 kHz) so zoomed-in transients stay sharp.
   static PeakPyramid build(AudioDecoder decoder) {
-    const baseStep = 64;
+    const baseStep = 16;
     const chunkFrames = 8192;
 
     final bucketCount =
         (decoder.totalFrames + baseStep - 1) ~/ baseStep;
     final mins = Float32List(bucketCount);
     final maxs = Float32List(bucketCount);
+    final sumsSq = Float64List(bucketCount);
 
     var decodedFrames = 0;
     final buffer = malloc<Int16>(chunkFrames);
@@ -206,6 +216,7 @@ class PeakPyramid {
           final value = view[i] / 32768.0;
           if (value < mins[bucket]) mins[bucket] = value;
           if (value > maxs[bucket]) maxs[bucket] = value;
+          sumsSq[bucket] += value * value;
         }
         frame += read;
       }
@@ -218,11 +229,19 @@ class PeakPyramid {
     // keep the decoder and waveform in sync with what was really decoded.
     decoder.totalFrames = decodedFrames;
     final usedBuckets = (decodedFrames + baseStep - 1) ~/ baseStep;
+    final rms = Float32List(usedBuckets);
+    for (var b = 0; b < usedBuckets; b++) {
+      final start = b * baseStep;
+      final count = math.min(baseStep, decodedFrames - start);
+      if (count > 0) rms[b] = math.sqrt(sumsSq[b] / count);
+    }
+
     final levels = <PeakLevel>[
       PeakLevel(
         stepFrames: baseStep,
         mins: Float32List.sublistView(mins, 0, usedBuckets),
         maxs: Float32List.sublistView(maxs, 0, usedBuckets),
+        rms: rms,
       ),
     ];
     while (levels.last.bucketCount > 1024) {
@@ -230,6 +249,8 @@ class PeakPyramid {
       final nextCount = (prev.bucketCount + 1) ~/ 2;
       final nextMins = Float32List(nextCount);
       final nextMaxs = Float32List(nextCount);
+      final nextRms = Float32List(nextCount);
+      final prevRms = prev.rms;
       for (var i = 0; i < nextCount; i++) {
         final a = i * 2;
         final b = a + 1 < prev.bucketCount ? a + 1 : a;
@@ -239,12 +260,18 @@ class PeakPyramid {
         nextMaxs[i] = prev.maxs[a] > prev.maxs[b]
             ? prev.maxs[a]
             : prev.maxs[b];
+        if (prevRms != null) {
+          nextRms[i] = math.sqrt(
+            (prevRms[a] * prevRms[a] + prevRms[b] * prevRms[b]) / 2,
+          );
+        }
       }
       levels.add(
         PeakLevel(
           stepFrames: prev.stepFrames * 2,
           mins: nextMins,
           maxs: nextMaxs,
+          rms: prevRms != null ? nextRms : null,
         ),
       );
     }

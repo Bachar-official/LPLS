@@ -124,6 +124,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get slicer_listen => 'Listen';
 
   @override
+  String get slicer_delete_tool => 'Delete';
+
+  @override
   String get slicer_snap => 'Snap';
 
   @override
@@ -146,6 +149,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get slicer_tap => 'Tap';
+
+  @override
+  String get slicer_tap_beats => 'Beats';
+
+  @override
+  String get slicer_tap_bars => 'Bars';
+
+  @override
+  String get slicer_tap_hint =>
+      'Tap in time with the selected unit (beats = quarter notes, bars = full 4/4 bars). Press 2–8 times.';
 
   @override
   String get slicer_stop => 'Stop';
@@ -177,6 +190,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get slicer_nav_hint =>
       'LMB: cut · RMB: remove cut · Wheel: zoom · Shift+Wheel or MMB drag: scroll';
+
+  @override
+  String get slicer_listen_hint =>
+      'LMB: play sample · RMB: stop · Del: remove/restore sample · Wheel: zoom';
+
+  @override
+  String get slicer_delete_hint =>
+      'LMB: remove/restore sample (marked with hatching) · Wheel: zoom · Shift+Wheel: scroll';
+
+  @override
+  String get slicer_restore_samples => 'Restore removed';
+
+  @override
+  String get slicer_all_excluded =>
+      'All samples are removed. Restore at least one sample to export.';
 
   @override
   String get slicer_unsupported_format =>

@@ -29,6 +29,7 @@ class _WaveformViewState extends State<WaveformView> {
   final FocusNode _focusNode = FocusNode(debugLabel: 'WaveformView');
   int _hoveredCut = -1;
   int? _hoveredInterval;
+  int? _hoverFrame;
   Offset? _panStart;
   bool _isDragOver = false;
 
@@ -59,9 +60,11 @@ class _WaveformViewState extends State<WaveformView> {
     final frame = _frameAt(local, size);
     final tolerance = _toleranceFrames(size);
     setState(() {
+      _hoverFrame = frame;
       _hoveredCut = _nearestCutIndex(frame, tolerance);
-      _hoveredInterval =
-          _state.tool == SlicerTool.listen ? _state.intervalAt(frame) : null;
+      _hoveredInterval = _state.tool == SlicerTool.razor
+          ? null
+          : _state.intervalAt(frame);
     });
   }
 
@@ -80,20 +83,32 @@ class _WaveformViewState extends State<WaveformView> {
 
   void _onPrimary(Offset local, Size size) {
     final frame = _frameAt(local, size);
-    if (_state.tool == SlicerTool.razor) {
-      _manager.addCut(frame);
-    } else {
-      final index = _state.intervalAt(frame);
-      if (index != null) _manager.previewInterval(index);
+    switch (_state.tool) {
+      case SlicerTool.razor:
+        _manager.addCut(frame);
+      case SlicerTool.listen:
+        final index = _state.intervalAt(frame);
+        if (index != null) _manager.previewInterval(index);
+      case SlicerTool.delete:
+        final index = _state.intervalAt(frame);
+        if (index != null) _manager.toggleIntervalExcluded(index);
     }
   }
 
   void _onSecondary(Offset local, Size size) {
-    if (_state.tool == SlicerTool.razor) {
-      final frame = _frameAt(local, size);
-      _manager.removeNearestCut(frame, toleranceFrames: _toleranceFrames(size));
-    } else {
-      _manager.stopPreview();
+    switch (_state.tool) {
+      case SlicerTool.razor:
+        final frame = _frameAt(local, size);
+        _manager.removeNearestCut(
+          frame,
+          toleranceFrames: _toleranceFrames(size),
+        );
+      case SlicerTool.listen:
+        _manager.stopPreview();
+      case SlicerTool.delete:
+        final frame = _frameAt(local, size);
+        final index = _state.intervalAt(frame);
+        if (index != null) _manager.toggleIntervalExcluded(index);
     }
   }
 
@@ -124,6 +139,15 @@ class _WaveformViewState extends State<WaveformView> {
       case LogicalKeyboardKey.arrowDown:
         _manager.setZoom(_state.zoom / 1.25);
         return KeyEventResult.handled;
+      case LogicalKeyboardKey.delete:
+        final frame = _hoverFrame;
+        if (frame != null) {
+          final index = _state.intervalAt(frame);
+          if (index != null) {
+            _manager.toggleIntervalExcluded(index);
+            return KeyEventResult.handled;
+          }
+        }
     }
     return KeyEventResult.ignored;
   }
@@ -184,6 +208,7 @@ class _WaveformViewState extends State<WaveformView> {
         onExit: (_) => setState(() {
           _hoveredCut = -1;
           _hoveredInterval = null;
+          _hoverFrame = null;
         }),
         child: Focus(
           focusNode: _focusNode,
